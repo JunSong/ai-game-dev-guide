@@ -16,8 +16,8 @@ func _run() -> void:
 	await physics_frame
 	await process_frame
 
-	var player := game.get_node("Player") as TutorialPlayer
-	var enemy := game.get_node("Enemy") as PatrolEnemy
+	var player = game.get_node("Player")
+	var enemy = game.get_node("Enemy")
 	_assert(player.max_health == 3 and player.health == 3, "player starts with three health points")
 	_assert(player.get_node_or_null("VisualRoot/AttackArea") != null, "player attack area exists")
 	_assert(enemy.max_health == 2 and enemy.health == 2, "enemy starts with two health points")

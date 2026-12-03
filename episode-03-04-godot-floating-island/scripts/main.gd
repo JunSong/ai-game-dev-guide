@@ -8,8 +8,8 @@ const OBSTACLE_CELLS := [Vector2i(-1, 0), Vector2i(1, -2), Vector2i(5, 1)]
 @export var enable_combat := true
 
 @onready var navigation_region: NavigationRegion3D = get_node_or_null("NavigationRegion3D")
-@onready var player: TutorialPlayer = $Player as TutorialPlayer
-@onready var enemy: PatrolEnemy = get_node_or_null("Enemy") as PatrolEnemy
+@onready var player = $Player
+@onready var enemy = get_node_or_null("Enemy")
 @onready var patrol_a: Marker3D = get_node_or_null("PatrolA")
 @onready var patrol_b: Marker3D = get_node_or_null("PatrolB")
 
