@@ -46,7 +46,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if camera != null and is_instance_valid(player):
-		var desired := player.global_position + Vector3(11.5, 12.5, 15.5)
+		var desired: Vector3 = player.global_position + Vector3(11.5, 12.5, 15.5)
 		camera.global_position = camera.global_position.lerp(desired, clampf(delta * 4.0, 0.0, 1.0))
 		camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 	if Input.is_action_just_pressed("restart"):
