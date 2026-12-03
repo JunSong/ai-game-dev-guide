@@ -1,0 +1,293 @@
+extends Node3D
+class_name FloatingIslandGame
+
+const CELL_SIZE := 2.0
+const OBSTACLE_CELLS := [Vector2i(-1, 0), Vector2i(1, -2), Vector2i(5, 1)]
+
+@onready var navigation_region: NavigationRegion3D = $NavigationRegion3D
+@onready var player: CharacterBody3D = $Player
+@onready var enemy: CharacterBody3D = $Enemy
+@onready var patrol_a: Marker3D = $PatrolA
+@onready var patrol_b: Marker3D = $PatrolB
+
+var camera: Camera3D
+var enemy_state_label: Label
+var objective_label: Label
+var win_panel: PanelContainer
+
+
+func _ready() -> void:
+	_build_environment()
+	_build_islands()
+	_build_navigation_mesh()
+	_build_decorations()
+	_build_goal()
+	_build_camera()
+	_build_ui()
+	enemy.state_changed.connect(_on_enemy_state_changed)
+	call_deferred("_configure_enemy")
+
+
+func _process(delta: float) -> void:
+	if camera != null and is_instance_valid(player):
+		var desired := player.global_position + Vector3(11.5, 12.5, 15.5)
+		camera.global_position = camera.global_position.lerp(desired, clampf(delta * 4.0, 0.0, 1.0))
+		camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+	if Input.is_action_just_pressed("restart"):
+		get_tree().reload_current_scene()
+
+
+func _configure_enemy() -> void:
+	var points: Array[Vector3] = [patrol_a.global_position, patrol_b.global_position]
+	enemy.configure(player, points)
+
+
+func _build_environment() -> void:
+	var environment_node := WorldEnvironment.new()
+	environment_node.name = "WorldEnvironment"
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("f5efe4")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("d9edff")
+	environment.ambient_light_energy = 0.78
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment_node.environment = environment
+	add_child(environment_node)
+
+	var sun := DirectionalLight3D.new()
+	sun.name = "DirectionalLight3D"
+	sun.rotation_degrees = Vector3(-52, -38, 0)
+	sun.light_color = Color("fff1cf")
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	add_child(sun)
+
+
+func _build_islands() -> void:
+	_make_static_box("LeftIsland", Vector3(16, 1, 14), Vector3(-5, -0.5, 0), Color("77bd45"))
+	_make_static_box("RightIsland", Vector3(8, 1, 10), Vector3(11, -0.5, 0), Color("76b941"))
+	_make_static_box("Bridge", Vector3(4, 0.55, 2.0), Vector3(5, -0.2, 0), Color("b96d32"))
+
+	# Darker cliff layers make the generated primitives read as a floating island.
+	_make_mesh_box(self, "LeftCliff", Vector3(15.2, 2.7, 13.2), Vector3(-5, -2.25, 0), Color("6d5c70"))
+	_make_mesh_box(self, "RightCliff", Vector3(7.2, 2.5, 9.2), Vector3(11, -2.15, 0), Color("67586d"))
+
+	for cell in OBSTACLE_CELLS:
+		var position := Vector3(cell.x * CELL_SIZE, 0.75, cell.y * CELL_SIZE)
+		_make_static_box("Rock_%s_%s" % [cell.x, cell.y], Vector3(1.45, 1.5, 1.45), position, Color("8c8aa4"))
+
+
+func _is_walkable_cell(cell: Vector2i) -> bool:
+	var on_left: bool = cell.x >= -6 and cell.x <= 1 and abs(cell.y) <= 3
+	var on_right: bool = cell.x >= 4 and cell.x <= 7 and abs(cell.y) <= 2
+	var on_bridge: bool = (cell.x == 2 or cell.x == 3) and cell.y == 0
+	return (on_left or on_right or on_bridge) and not OBSTACLE_CELLS.has(cell)
+
+
+func _build_navigation_mesh() -> void:
+	var navigation_mesh := NavigationMesh.new()
+	navigation_mesh.agent_radius = 0.48
+	navigation_mesh.agent_height = 1.1
+	navigation_mesh.cell_size = 0.25
+	navigation_mesh.cell_height = 0.25
+
+	var min_x := -6
+	var max_x := 8
+	var min_z := -3
+	var max_z := 4
+	var z_count := max_z - min_z + 1
+	var vertices := PackedVector3Array()
+	for grid_x in range(min_x, max_x + 1):
+		for grid_z in range(min_z, max_z + 1):
+			vertices.append(Vector3(grid_x * CELL_SIZE - CELL_SIZE * 0.5, 0.05, grid_z * CELL_SIZE - CELL_SIZE * 0.5))
+	navigation_mesh.vertices = vertices
+
+	for cell_x in range(-6, 8):
+		for cell_z in range(-3, 4):
+			var cell := Vector2i(cell_x, cell_z)
+			if not _is_walkable_cell(cell):
+				continue
+			var bottom_left := (cell_x - min_x) * z_count + (cell_z - min_z)
+			var top_left := bottom_left + 1
+			var bottom_right := bottom_left + z_count
+			var top_right := bottom_right + 1
+			navigation_mesh.add_polygon(PackedInt32Array([bottom_left, top_left, top_right, bottom_right]))
+
+	navigation_region.navigation_mesh = navigation_mesh
+
+
+func _build_decorations() -> void:
+	for tree_position in [Vector3(-11, 0, -4.7), Vector3(-8.5, 0, -4.8), Vector3(-10, 0, 5), Vector3(0, 0, 5), Vector3(9, 0, -3.4), Vector3(13, 0, 3.5)]:
+		_make_tree(tree_position)
+	for flower_position in [Vector3(-8, 0.05, 2), Vector3(-4, 0.05, 5), Vector3(0, 0.05, -5), Vector3(9, 0.05, 3), Vector3(13, 0.05, -2)]:
+		_make_flower(flower_position)
+
+
+func _make_tree(at: Vector3) -> void:
+	var root := Node3D.new()
+	root.position = at
+	root.name = "PineTree"
+	add_child(root)
+	_make_mesh_box(root, "Trunk", Vector3(0.5, 1.5, 0.5), Vector3(0, 0.75, 0), Color("8b512b"))
+	for data in [[1.15, 1.3, 1.35], [0.9, 1.15, 2.0]]:
+		var crown := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = data[0]
+		cone.height = data[1]
+		cone.radial_segments = 5
+		crown.mesh = cone
+		crown.position.y = data[2]
+		crown.material_override = _material(Color("59a52f" if data[2] < 1.5 else "75bd35"))
+		root.add_child(crown)
+
+
+func _make_flower(at: Vector3) -> void:
+	var root := Node3D.new()
+	root.position = at
+	root.name = "Flower"
+	add_child(root)
+	for offset in [Vector3(0.12, 0.08, 0), Vector3(-0.12, 0.08, 0), Vector3(0, 0.08, 0.12), Vector3(0, 0.08, -0.12)]:
+		var petal := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.11
+		sphere.height = 0.12
+		petal.mesh = sphere
+		petal.position = offset
+		petal.material_override = _material(Color.WHITE)
+		root.add_child(petal)
+
+
+func _build_goal() -> void:
+	var goal_root := Node3D.new()
+	goal_root.name = "Goal"
+	goal_root.position = Vector3(13, 0, 0)
+	add_child(goal_root)
+	_make_mesh_box(goal_root, "Pole", Vector3(0.16, 3.3, 0.16), Vector3(0, 1.65, 0), Color("6d452e"))
+	_make_mesh_box(goal_root, "Flag", Vector3(1.25, 0.72, 0.08), Vector3(0.68, 2.7, 0), Color("ef7650"))
+	var area := Area3D.new()
+	area.name = "GoalArea"
+	area.collision_layer = 0
+	area.collision_mask = 2
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.2, 2.2, 2.2)
+	collision.shape = shape
+	collision.position.y = 1.1
+	area.add_child(collision)
+	goal_root.add_child(area)
+	area.body_entered.connect(_on_goal_body_entered)
+
+
+func _build_camera() -> void:
+	camera = Camera3D.new()
+	camera.name = "IsometricCamera"
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 18.5
+	camera.current = true
+	add_child(camera)
+	camera.global_position = player.global_position + Vector3(11.5, 12.5, 15.5)
+	camera.look_at(player.global_position + Vector3(0, 1, 0), Vector3.UP)
+
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "HUD"
+	add_child(layer)
+
+	objective_label = Label.new()
+	objective_label.text = "目标：穿过浮岛，观察史莱姆的巡逻与追击"
+	objective_label.position = Vector2(24, 22)
+	objective_label.add_theme_font_size_override("font_size", 24)
+	objective_label.add_theme_color_override("font_color", Color("174b43"))
+	objective_label.add_theme_stylebox_override("normal", _label_box(Color("fffdf5e6"), Color("174b43")))
+	layer.add_child(objective_label)
+
+	enemy_state_label = Label.new()
+	enemy_state_label.text = "史莱姆：PATROL"
+	enemy_state_label.position = Vector2(830, 22)
+	enemy_state_label.add_theme_font_size_override("font_size", 22)
+	enemy_state_label.add_theme_color_override("font_color", Color.WHITE)
+	enemy_state_label.add_theme_stylebox_override("normal", _label_box(Color("6953d6e6"), Color("fffdf5")))
+	layer.add_child(enemy_state_label)
+
+	var controls := Label.new()
+	controls.text = "WASD / 方向键移动 · Space 跳跃 · R 重开"
+	controls.position = Vector2(24, 666)
+	controls.add_theme_font_size_override("font_size", 18)
+	controls.add_theme_color_override("font_color", Color("294b47"))
+	layer.add_child(controls)
+
+	win_panel = PanelContainer.new()
+	win_panel.visible = false
+	win_panel.position = Vector2(330, 255)
+	win_panel.size = Vector2(420, 170)
+	win_panel.add_theme_stylebox_override("panel", _label_box(Color("174b43f2"), Color("f4c45b"), 5))
+	var win_label := Label.new()
+	win_label.text = "到达终点！\n第 03、04 期工程已跑通\n按 R 重新开始"
+	win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	win_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	win_label.add_theme_font_size_override("font_size", 27)
+	win_label.add_theme_color_override("font_color", Color.WHITE)
+	win_panel.add_child(win_label)
+	layer.add_child(win_panel)
+
+
+func _on_enemy_state_changed(state_name: String) -> void:
+	if enemy_state_label != null:
+		enemy_state_label.text = "史莱姆：%s" % state_name
+
+
+func _on_goal_body_entered(body: Node3D) -> void:
+	if body.is_in_group("player"):
+		win_panel.visible = true
+		objective_label.text = "完成：浮岛、玩家、导航与敌人状态机均已验证"
+
+
+func _make_static_box(node_name: String, size: Vector3, at: Vector3, color: Color) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = at
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	_make_mesh_box(body, "Mesh", size, Vector3.ZERO, color)
+	add_child(body)
+	return body
+
+
+func _make_mesh_box(parent: Node3D, node_name: String, size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.position = at
+	mesh_instance.material_override = _material(color)
+	parent.add_child(mesh_instance)
+	return mesh_instance
+
+
+func _material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.82
+	return material
+
+
+func _label_box(color: Color, border: Color, width := 2) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.border_color = border
+	box.set_border_width_all(width)
+	box.set_corner_radius_all(12)
+	box.content_margin_left = 14
+	box.content_margin_right = 14
+	box.content_margin_top = 9
+	box.content_margin_bottom = 9
+	return box

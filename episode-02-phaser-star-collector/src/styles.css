@@ -1,0 +1,48 @@
+:root {
+  font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #173b36;
+  background: #f7f2e8;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(rgba(22, 74, 67, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22, 74, 67, 0.05) 1px, transparent 1px),
+    #f7f2e8;
+  background-size: 34px 34px;
+}
+
+.page-shell {
+  width: min(1040px, 100%);
+  padding: 24px;
+}
+
+header { margin-bottom: 16px; }
+.eyebrow { color: #159a88; font-weight: 700; letter-spacing: .08em; }
+h1 { margin: 6px 0 0; font-size: clamp(2rem, 6vw, 4rem); color: #164a43; }
+p, footer { margin: 6px 0; color: #5a6b67; }
+
+#game {
+  overflow: hidden;
+  border: 12px solid #164a43;
+  border-radius: 28px;
+  box-shadow: 0 18px 45px rgba(22, 74, 67, 0.22);
+  background: #dff4ee;
+}
+
+#game canvas {
+  width: 100% !important;
+  height: auto !important;
+  display: block;
+  image-rendering: pixelated;
+}
+
+footer { margin-top: 14px; text-align: center; font-size: .92rem; }

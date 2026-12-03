@@ -1,0 +1,33 @@
+name: Validate tutorial projects
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  phaser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: episode-02-phaser-star-collector
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: episode-02-phaser-star-collector/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  godot:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Godot project
+        working-directory: episode-03-04-godot-floating-island
+        run: godot --headless --path . --script res://tests/smoke_test.gd
