@@ -2,6 +2,8 @@ extends CharacterBody3D
 class_name PatrolEnemy
 
 signal state_changed(state_name: String)
+signal health_changed(current_health: int, maximum_health: int)
+signal defeated
 
 enum State { PATROL, CHASE, RETURN }
 
@@ -9,6 +11,10 @@ enum State { PATROL, CHASE, RETURN }
 @export var chase_speed := 3.5
 @export var detection_radius := 5.0
 @export var arrive_distance := 0.65
+@export var max_health := 2
+@export var contact_damage := 1
+@export var attack_cooldown := 1.0
+@export var combat_enabled := true
 
 var state: State = State.PATROL
 var target_player: CharacterBody3D
@@ -16,13 +22,18 @@ var patrol_points: Array[Vector3] = []
 var patrol_index := 0
 var agent: NavigationAgent3D
 var detection_area: Area3D
+var health := 2
+var attack_cooldown_remaining := 0.0
+var is_defeated := false
 
 
 func _ready() -> void:
+	health = max_health
 	_build_collision()
 	_build_slime()
 	_build_navigation_agent()
 	_build_detection_area()
+	health_changed.emit(health, max_health)
 
 
 func configure(player: CharacterBody3D, points: Array[Vector3]) -> void:
@@ -44,6 +55,9 @@ func force_lose() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	attack_cooldown_remaining = maxf(0.0, attack_cooldown_remaining - delta)
+	if is_defeated:
+		return
 	if not is_on_floor():
 		velocity.y -= 18.0 * delta
 
@@ -57,6 +71,8 @@ func _physics_process(delta: float) -> void:
 			if is_instance_valid(target_player):
 				agent.target_position = target_player.global_position
 				_move_along_path(chase_speed)
+				if global_position.distance_to(target_player.global_position) <= 1.45:
+					deal_contact_damage(target_player)
 		State.RETURN:
 			if _reached_target():
 				_set_state(State.PATROL)
@@ -72,6 +88,47 @@ func _physics_process(delta: float) -> void:
 
 func get_state_name() -> String:
 	return State.keys()[state]
+
+
+func deal_contact_damage(body: Node3D) -> bool:
+	if not combat_enabled or is_defeated or attack_cooldown_remaining > 0.0 or body == null or not body.has_method("take_damage"):
+		return false
+	var damaged: bool = body.take_damage(contact_damage, global_position)
+	if damaged:
+		attack_cooldown_remaining = attack_cooldown
+	return damaged
+
+
+func take_damage(amount: int, source_position: Vector3 = Vector3.ZERO) -> bool:
+	if not combat_enabled or is_defeated or amount <= 0:
+		return false
+	health = maxi(0, health - amount)
+	var knockback := global_position - source_position
+	knockback.y = 0.0
+	if knockback.length_squared() > 0.001:
+		velocity += knockback.normalized() * 4.0 + Vector3.UP * 2.0
+	health_changed.emit(health, max_health)
+	if health == 0:
+		is_defeated = true
+		collision_layer = 0
+		$VisualRoot.visible = false
+		set_physics_process(false)
+		defeated.emit()
+	return true
+
+
+func reset_combat_state() -> void:
+	health = max_health
+	is_defeated = false
+	attack_cooldown_remaining = 0.0
+	collision_layer = 4
+	$VisualRoot.visible = true
+	set_physics_process(true)
+	health_changed.emit(health, max_health)
+
+
+func set_combat_enabled(enabled: bool) -> void:
+	combat_enabled = enabled
 
 
 func _move_along_path(speed: float) -> void:

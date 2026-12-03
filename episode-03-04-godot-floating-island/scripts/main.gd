@@ -5,10 +5,11 @@ const CELL_SIZE := 2.0
 const OBSTACLE_CELLS := [Vector2i(-1, 0), Vector2i(1, -2), Vector2i(5, 1)]
 
 @export var enable_enemy_ai := true
+@export var enable_combat := true
 
 @onready var navigation_region: NavigationRegion3D = get_node_or_null("NavigationRegion3D")
-@onready var player: CharacterBody3D = $Player
-@onready var enemy: CharacterBody3D = get_node_or_null("Enemy")
+@onready var player: TutorialPlayer = $Player as TutorialPlayer
+@onready var enemy: PatrolEnemy = get_node_or_null("Enemy") as PatrolEnemy
 @onready var patrol_a: Marker3D = get_node_or_null("PatrolA")
 @onready var patrol_b: Marker3D = get_node_or_null("PatrolB")
 
@@ -16,9 +17,15 @@ var camera: Camera3D
 var enemy_state_label: Label
 var objective_label: Label
 var win_panel: PanelContainer
+var player_health_label: Label
+var enemy_health_label: Label
 
 
 func _ready() -> void:
+	var combat_active := enable_enemy_ai and enable_combat
+	player.set_combat_enabled(combat_active)
+	if enemy != null:
+		enemy.set_combat_enabled(combat_active)
 	_build_environment()
 	_build_islands()
 	if enable_enemy_ai and navigation_region != null:
@@ -29,6 +36,11 @@ func _ready() -> void:
 	_build_ui()
 	if enable_enemy_ai and enemy != null:
 		enemy.state_changed.connect(_on_enemy_state_changed)
+		if enable_combat:
+			player.health_changed.connect(_on_player_health_changed)
+			player.died.connect(_on_player_died)
+			enemy.health_changed.connect(_on_enemy_health_changed)
+			enemy.defeated.connect(_on_enemy_defeated)
 		call_deferred("_configure_enemy")
 
 
@@ -203,7 +215,12 @@ func _build_ui() -> void:
 	add_child(layer)
 
 	objective_label = Label.new()
-	objective_label.text = "目标：穿过浮岛，到达终点" if not enable_enemy_ai else "目标：穿过浮岛，观察史莱姆的巡逻与追击"
+	if not enable_enemy_ai:
+		objective_label.text = "目标：穿过浮岛，到达终点"
+	elif enable_combat:
+		objective_label.text = "目标：按 J / 鼠标左键攻击史莱姆，避免被击中"
+	else:
+		objective_label.text = "目标：穿过浮岛，观察史莱姆的巡逻与追击"
 	objective_label.position = Vector2(24, 22)
 	objective_label.add_theme_font_size_override("font_size", 24)
 	objective_label.add_theme_color_override("font_color", Color("174b43"))
@@ -219,8 +236,26 @@ func _build_ui() -> void:
 	enemy_state_label.add_theme_stylebox_override("normal", _label_box(Color("6953d6e6"), Color("fffdf5")))
 	layer.add_child(enemy_state_label)
 
+	player_health_label = Label.new()
+	player_health_label.text = "玩家生命：%s / %s" % [player.health, player.max_health]
+	player_health_label.visible = enable_enemy_ai and enable_combat
+	player_health_label.position = Vector2(24, 84)
+	player_health_label.add_theme_font_size_override("font_size", 21)
+	player_health_label.add_theme_color_override("font_color", Color.WHITE)
+	player_health_label.add_theme_stylebox_override("normal", _label_box(Color("d9412ae6"), Color("fffdf5")))
+	layer.add_child(player_health_label)
+
+	enemy_health_label = Label.new()
+	enemy_health_label.text = "史莱姆生命：%s / %s" % [enemy.health, enemy.max_health] if enemy != null else ""
+	enemy_health_label.visible = enable_enemy_ai and enable_combat
+	enemy_health_label.position = Vector2(830, 84)
+	enemy_health_label.add_theme_font_size_override("font_size", 21)
+	enemy_health_label.add_theme_color_override("font_color", Color.WHITE)
+	enemy_health_label.add_theme_stylebox_override("normal", _label_box(Color("6953d6e6"), Color("fffdf5")))
+	layer.add_child(enemy_health_label)
+
 	var controls := Label.new()
-	controls.text = "WASD / 方向键移动 · Space 跳跃 · R 重开"
+	controls.text = "WASD / 方向键移动 · Space 跳跃 · J / 鼠标左键攻击 · R 重开" if enable_combat else "WASD / 方向键移动 · Space 跳跃 · R 重开"
 	controls.position = Vector2(24, 666)
 	controls.add_theme_font_size_override("font_size", 18)
 	controls.add_theme_color_override("font_color", Color("294b47"))
@@ -232,7 +267,7 @@ func _build_ui() -> void:
 	win_panel.size = Vector2(420, 170)
 	win_panel.add_theme_stylebox_override("panel", _label_box(Color("174b43f2"), Color("f4c45b"), 5))
 	var win_label := Label.new()
-	win_label.text = "到达终点！\n第 03、04 期工程已跑通\n按 R 重新开始"
+	win_label.text = "史莱姆已被击败！\n第 05 期战斗系统已跑通\n按 R 重新开始" if enable_combat else "到达终点！\n第 03、04 期工程已跑通\n按 R 重新开始"
 	win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	win_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	win_label.add_theme_font_size_override("font_size", 27)
@@ -246,8 +281,30 @@ func _on_enemy_state_changed(state_name: String) -> void:
 		enemy_state_label.text = "史莱姆：%s" % state_name
 
 
+func _on_player_health_changed(current_health: int, maximum_health: int) -> void:
+	if player_health_label != null:
+		player_health_label.text = "玩家生命：%s / %s" % [current_health, maximum_health]
+
+
+func _on_enemy_health_changed(current_health: int, maximum_health: int) -> void:
+	if enemy_health_label != null:
+		enemy_health_label.text = "史莱姆生命：%s / %s" % [current_health, maximum_health]
+
+
+func _on_player_died() -> void:
+	objective_label.text = "生命归零：即将从起点重生"
+
+
+func _on_enemy_defeated() -> void:
+	objective_label.text = "完成：攻击、扣血、无敌时间与敌人死亡均已验证"
+	win_panel.visible = true
+
+
 func _on_goal_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
+		if enable_combat and enemy != null and not enemy.is_defeated:
+			objective_label.text = "终点尚未解锁：先击败史莱姆"
+			return
 		win_panel.visible = true
 		objective_label.text = "完成：浮岛、玩家、镜头与终点均已验证" if not enable_enemy_ai else "完成：浮岛、玩家、导航与敌人状态机均已验证"
 
