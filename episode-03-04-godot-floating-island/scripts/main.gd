@@ -4,11 +4,13 @@ class_name FloatingIslandGame
 const CELL_SIZE := 2.0
 const OBSTACLE_CELLS := [Vector2i(-1, 0), Vector2i(1, -2), Vector2i(5, 1)]
 
-@onready var navigation_region: NavigationRegion3D = $NavigationRegion3D
+@export var enable_enemy_ai := true
+
+@onready var navigation_region: NavigationRegion3D = get_node_or_null("NavigationRegion3D")
 @onready var player: CharacterBody3D = $Player
-@onready var enemy: CharacterBody3D = $Enemy
-@onready var patrol_a: Marker3D = $PatrolA
-@onready var patrol_b: Marker3D = $PatrolB
+@onready var enemy: CharacterBody3D = get_node_or_null("Enemy")
+@onready var patrol_a: Marker3D = get_node_or_null("PatrolA")
+@onready var patrol_b: Marker3D = get_node_or_null("PatrolB")
 
 var camera: Camera3D
 var enemy_state_label: Label
@@ -19,13 +21,15 @@ var win_panel: PanelContainer
 func _ready() -> void:
 	_build_environment()
 	_build_islands()
-	_build_navigation_mesh()
+	if enable_enemy_ai and navigation_region != null:
+		_build_navigation_mesh()
 	_build_decorations()
 	_build_goal()
 	_build_camera()
 	_build_ui()
-	enemy.state_changed.connect(_on_enemy_state_changed)
-	call_deferred("_configure_enemy")
+	if enable_enemy_ai and enemy != null:
+		enemy.state_changed.connect(_on_enemy_state_changed)
+		call_deferred("_configure_enemy")
 
 
 func _process(delta: float) -> void:
@@ -38,6 +42,8 @@ func _process(delta: float) -> void:
 
 
 func _configure_enemy() -> void:
+	if enemy == null or patrol_a == null or patrol_b == null:
+		return
 	var points: Array[Vector3] = [patrol_a.global_position, patrol_b.global_position]
 	enemy.configure(player, points)
 
@@ -197,7 +203,7 @@ func _build_ui() -> void:
 	add_child(layer)
 
 	objective_label = Label.new()
-	objective_label.text = "目标：穿过浮岛，观察史莱姆的巡逻与追击"
+	objective_label.text = "目标：穿过浮岛，到达终点" if not enable_enemy_ai else "目标：穿过浮岛，观察史莱姆的巡逻与追击"
 	objective_label.position = Vector2(24, 22)
 	objective_label.add_theme_font_size_override("font_size", 24)
 	objective_label.add_theme_color_override("font_color", Color("174b43"))
@@ -206,6 +212,7 @@ func _build_ui() -> void:
 
 	enemy_state_label = Label.new()
 	enemy_state_label.text = "史莱姆：PATROL"
+	enemy_state_label.visible = enable_enemy_ai
 	enemy_state_label.position = Vector2(830, 22)
 	enemy_state_label.add_theme_font_size_override("font_size", 22)
 	enemy_state_label.add_theme_color_override("font_color", Color.WHITE)
@@ -242,7 +249,7 @@ func _on_enemy_state_changed(state_name: String) -> void:
 func _on_goal_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
 		win_panel.visible = true
-		objective_label.text = "完成：浮岛、玩家、导航与敌人状态机均已验证"
+		objective_label.text = "完成：浮岛、玩家、镜头与终点均已验证" if not enable_enemy_ai else "完成：浮岛、玩家、导航与敌人状态机均已验证"
 
 
 func _make_static_box(node_name: String, size: Vector3, at: Vector3, color: Color) -> StaticBody3D:
