@@ -37,3 +37,6 @@ jobs:
       - name: Validate episode 05 combat and health
         working-directory: episode-03-04-godot-floating-island
         run: godot --headless --path . --script res://tests/episode_05_test.gd
+      - name: Validate episode 06 collectibles and mechanism gate
+        working-directory: episode-03-04-godot-floating-island
+        run: godot --headless --path . --script res://tests/episode_06_test.gd

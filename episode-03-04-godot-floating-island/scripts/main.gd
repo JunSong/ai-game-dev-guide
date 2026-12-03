@@ -3,9 +3,12 @@ class_name FloatingIslandGame
 
 const CELL_SIZE := 2.0
 const OBSTACLE_CELLS := [Vector2i(-1, 0), Vector2i(1, -2), Vector2i(5, 1)]
+const CollectibleScript = preload("res://scripts/collectible.gd")
+const GateScript = preload("res://scripts/gate.gd")
 
 @export var enable_enemy_ai := true
 @export var enable_combat := true
+@export var enable_collectibles := true
 
 @onready var navigation_region: NavigationRegion3D = get_node_or_null("NavigationRegion3D")
 @onready var player = $Player
@@ -19,6 +22,13 @@ var objective_label: Label
 var win_panel: PanelContainer
 var player_health_label: Label
 var enemy_health_label: Label
+var progress_label: Label
+var gate_status_label: Label
+var gate
+var coin_count := 0
+var total_coins := 3
+var has_key := false
+var level_completed := false
 
 
 func _ready() -> void:
@@ -32,6 +42,8 @@ func _ready() -> void:
 		_build_navigation_mesh()
 	_build_decorations()
 	_build_goal()
+	if enable_collectibles:
+		_build_episode_06_items()
 	_build_camera()
 	_build_ui()
 	if enable_enemy_ai and enemy != null:
@@ -198,6 +210,59 @@ func _build_goal() -> void:
 	area.body_entered.connect(_on_goal_body_entered)
 
 
+func _build_episode_06_items() -> void:
+	var coin_positions := [Vector3(-9.0, 1.0, -2.4), Vector3(-2.5, 1.0, 3.8), Vector3(10.0, 1.0, 2.7)]
+	for index in coin_positions.size():
+		var coin = CollectibleScript.new()
+		coin.name = "Coin%02d" % (index + 1)
+		coin.setup("coin", coin_positions[index])
+		coin.collected.connect(_on_collectible_collected)
+		add_child(coin)
+
+	var key = CollectibleScript.new()
+	key.name = "GoldenKey"
+	key.setup("key", Vector3(0.0, 1.0, -3.7))
+	key.collected.connect(_on_collectible_collected)
+	add_child(key)
+
+	gate = GateScript.new()
+	gate.name = "MechanismGate"
+	gate.position = Vector3(5.2, 0.0, 0.0)
+	gate.opened.connect(_on_gate_opened)
+	add_child(gate)
+
+
+func _on_collectible_collected(kind: String, amount: int) -> void:
+	if kind == "coin":
+		coin_count = mini(total_coins, coin_count + amount)
+		objective_label.text = "金币 %s / %s：继续探索浮岛" % [coin_count, total_coins]
+	elif kind == "key":
+		has_key = true
+		objective_label.text = "获得金色钥匙：机关门正在打开"
+		if gate != null:
+			gate.try_open(true)
+	_update_episode_06_ui()
+
+
+func _on_gate_opened() -> void:
+	if objective_label != null:
+		objective_label.text = "机关门已打开：收齐金币并击败史莱姆"
+	_update_episode_06_ui()
+
+
+func _update_episode_06_ui() -> void:
+	if progress_label != null:
+		progress_label.text = "金币：%s / %s · 钥匙：%s" % [coin_count, total_coins, "已获得" if has_key else "未获得"]
+	if gate_status_label != null:
+		gate_status_label.text = "机关门：%s" % ["已开启" if gate != null and gate.is_open else "上锁"]
+
+
+func can_finish_level() -> bool:
+	var enemy_cleared: bool = enemy == null or enemy.is_defeated
+	var gate_open: bool = gate != null and gate.is_open
+	return enable_collectibles and coin_count == total_coins and has_key and gate_open and enemy_cleared
+
+
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "IsometricCamera"
@@ -215,7 +280,9 @@ func _build_ui() -> void:
 	add_child(layer)
 
 	objective_label = Label.new()
-	if not enable_enemy_ai:
+	if enable_collectibles:
+		objective_label.text = "目标：收集 3 枚金币和金色钥匙，打开机关门"
+	elif not enable_enemy_ai:
 		objective_label.text = "目标：穿过浮岛，到达终点"
 	elif enable_combat:
 		objective_label.text = "目标：按 J / 鼠标左键攻击史莱姆，避免被击中"
@@ -254,6 +321,24 @@ func _build_ui() -> void:
 	enemy_health_label.add_theme_stylebox_override("normal", _label_box(Color("6953d6e6"), Color("fffdf5")))
 	layer.add_child(enemy_health_label)
 
+	progress_label = Label.new()
+	progress_label.text = "金币：0 / %s · 钥匙：未获得" % total_coins
+	progress_label.visible = enable_collectibles
+	progress_label.position = Vector2(24, 146)
+	progress_label.add_theme_font_size_override("font_size", 21)
+	progress_label.add_theme_color_override("font_color", Color("174b43"))
+	progress_label.add_theme_stylebox_override("normal", _label_box(Color("fff4cee6"), Color("d09a28")))
+	layer.add_child(progress_label)
+
+	gate_status_label = Label.new()
+	gate_status_label.text = "机关门：上锁"
+	gate_status_label.visible = enable_collectibles
+	gate_status_label.position = Vector2(830, 146)
+	gate_status_label.add_theme_font_size_override("font_size", 21)
+	gate_status_label.add_theme_color_override("font_color", Color.WHITE)
+	gate_status_label.add_theme_stylebox_override("normal", _label_box(Color("375b76e6"), Color("fffdf5")))
+	layer.add_child(gate_status_label)
+
 	var controls := Label.new()
 	controls.text = "WASD / 方向键移动 · Space 跳跃 · J / 鼠标左键攻击 · R 重开" if enable_combat else "WASD / 方向键移动 · Space 跳跃 · R 重开"
 	controls.position = Vector2(24, 666)
@@ -267,7 +352,12 @@ func _build_ui() -> void:
 	win_panel.size = Vector2(420, 170)
 	win_panel.add_theme_stylebox_override("panel", _label_box(Color("174b43f2"), Color("f4c45b"), 5))
 	var win_label := Label.new()
-	win_label.text = "史莱姆已被击败！\n第 05 期战斗系统已跑通\n按 R 重新开始" if enable_combat else "到达终点！\n第 03、04 期工程已跑通\n按 R 重新开始"
+	if enable_collectibles:
+		win_label.text = "金币、钥匙与机关门全部完成！\n第 06 期收集闭环已跑通\n按 R 重新开始"
+	elif enable_combat:
+		win_label.text = "史莱姆已被击败！\n第 05 期战斗系统已跑通\n按 R 重新开始"
+	else:
+		win_label.text = "到达终点！\n第 03、04 期工程已跑通\n按 R 重新开始"
 	win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	win_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	win_label.add_theme_font_size_override("font_size", 27)
@@ -296,12 +386,29 @@ func _on_player_died() -> void:
 
 
 func _on_enemy_defeated() -> void:
+	if enable_collectibles:
+		objective_label.text = "史莱姆已击败：继续收集金币并打开机关门"
+		return
 	objective_label.text = "完成：攻击、扣血、无敌时间与敌人死亡均已验证"
 	win_panel.visible = true
 
 
 func _on_goal_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
+		if enable_collectibles:
+			if gate == null or not gate.is_open:
+				objective_label.text = "终点不可达：先找到金色钥匙打开机关门"
+				return
+			if coin_count < total_coins:
+				objective_label.text = "还差 %s 枚金币" % (total_coins - coin_count)
+				return
+			if enemy != null and not enemy.is_defeated:
+				objective_label.text = "最后条件：击败史莱姆"
+				return
+			level_completed = true
+			win_panel.visible = true
+			objective_label.text = "完成：金币、钥匙、机关门和终点闭环均已验证"
+			return
 		if enable_combat and enemy != null and not enemy.is_defeated:
 			objective_label.text = "终点尚未解锁：先击败史莱姆"
 			return
