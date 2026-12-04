@@ -6,6 +6,9 @@
 
 [node name="FloatingIslandGame" type="Node3D"]
 script = ExtResource("1_main")
+enable_persistence = true
+level_id = 1
+next_level_scene = "res://episode_07_level_02.tscn"
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
 

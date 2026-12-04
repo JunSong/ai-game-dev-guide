@@ -8,8 +8,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var packed_scene := load("res://main.tscn") as PackedScene
-	_assert(packed_scene != null, "main.tscn loads as the episode 06 checkpoint")
+	var packed_scene := load("res://episode_06.tscn") as PackedScene
+	_assert(packed_scene != null, "episode_06.tscn loads as the frozen episode 06 checkpoint")
 	var game := packed_scene.instantiate()
 	root.add_child(game)
 	await process_frame

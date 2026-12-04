@@ -9,8 +9,11 @@
 | 02 | [Phaser 星星收集员](episode-02-phaser-star-collector/) | Phaser 3 + Vite | 移动、跳跃、星星、危险物、终点、胜利状态 |
 | 03 | [Godot 3D 浮岛](episode-03-04-godot-floating-island/) | Godot 4 | 低多边形浮岛、角色控制、等距镜头、终点 |
 | 04 | [Godot 敌人 AI](episode-03-04-godot-floating-island/) | Godot 4 | 导航网格、巡逻、发现、追击、返回 |
+| 05 | [Godot 战斗系统](episode-03-04-godot-floating-island/) | Godot 4 | 攻击、生命、无敌时间、死亡与击败 |
+| 06 | [Godot 收集闭环](episode-03-04-godot-floating-island/) | Godot 4 | 金币、钥匙、机关门与组合通关条件 |
+| 07 | [Godot 存档与换关](episode-03-04-godot-floating-island/) | Godot 4 | 检查点、JSON 存档、重启读档与两关切换 |
 
-第 03、04 期使用同一个累计工程。后续第 05 期的战斗、血量与受伤系统也会继续在这个 Godot 工程上开发。
+第 03 至 07 期使用同一个累计工程，并为每一期保留可单独运行的场景检查点。
 
 ## 快速开始
 
@@ -24,7 +27,7 @@ npm run dev
 
 浏览器打开终端显示的地址。方向键或 `A/D` 移动，`W`、方向键上或空格跳跃，`R` 重新开始。
 
-### 第 03–04 期：Godot
+### 第 03–07 期：Godot
 
 使用 Godot 4.3 或更高版本打开：
 
@@ -43,6 +46,9 @@ npm run build
 
 cd ../episode-03-04-godot-floating-island
 godot --headless --path . --script res://tests/smoke_test.gd
+godot --headless --path . --script res://tests/episode_05_test.gd
+godot --headless --path . --script res://tests/episode_06_test.gd
+godot --headless --path . --script res://tests/episode_07_test.gd
 ```
 
 ## 素材与许可
