@@ -1,0 +1,31 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/enemy.gd" id="3_enemy"]
+
+[node name="FloatingIslandGame" type="Node3D"]
+script = ExtResource("1_main")
+enable_persistence = true
+level_id = 1
+next_level_scene = "res://episode_07_level_02.tscn"
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+
+[node name="PatrolA" type="Marker3D" parent="."]
+position = Vector3(-7, 0.15, -2)
+
+[node name="PatrolB" type="Marker3D" parent="."]
+position = Vector3(3, 0.15, 2)
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(-10, 1.2, 3)
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("2_player")
+
+[node name="Enemy" type="CharacterBody3D" parent="."]
+position = Vector3(-5, 0.8, -2)
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("3_enemy")

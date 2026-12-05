@@ -40,3 +40,6 @@ jobs:
       - name: Validate episode 06 collectibles and mechanism gate
         working-directory: episode-03-04-godot-floating-island
         run: godot --headless --path . --script res://tests/episode_06_test.gd
+      - name: Validate episode 07 checkpoint save and level transition
+        working-directory: episode-03-04-godot-floating-island
+        run: godot --headless --path . --script res://tests/episode_07_test.gd

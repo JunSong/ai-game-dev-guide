@@ -5,10 +5,17 @@ const CELL_SIZE := 2.0
 const OBSTACLE_CELLS := [Vector2i(-1, 0), Vector2i(1, -2), Vector2i(5, 1)]
 const CollectibleScript = preload("res://scripts/collectible.gd")
 const GateScript = preload("res://scripts/gate.gd")
+const CheckpointScript = preload("res://scripts/checkpoint.gd")
+const SaveManagerScript = preload("res://scripts/save_manager.gd")
 
 @export var enable_enemy_ai := true
 @export var enable_combat := true
 @export var enable_collectibles := true
+@export var enable_persistence := false
+@export var level_id := 1
+@export_file("*.tscn") var next_level_scene := ""
+@export var auto_change_scene := true
+@export var save_path_override := ""
 
 @onready var navigation_region: NavigationRegion3D = get_node_or_null("NavigationRegion3D")
 @onready var player = $Player
@@ -25,6 +32,12 @@ var enemy_health_label: Label
 var progress_label: Label
 var gate_status_label: Label
 var gate
+var checkpoint
+var checkpoint_label: Label
+var save_manager
+var active_checkpoint_id := "start"
+var active_checkpoint_position := Vector3.ZERO
+var completed_levels: Array[int] = []
 var coin_count := 0
 var total_coins := 3
 var has_key := false
@@ -42,10 +55,16 @@ func _ready() -> void:
 		_build_navigation_mesh()
 	_build_decorations()
 	_build_goal()
+	if enable_persistence:
+		_build_checkpoint()
 	if enable_collectibles:
 		_build_episode_06_items()
 	_build_camera()
 	_build_ui()
+	if enable_persistence:
+		save_manager = SaveManagerScript.new(save_path_override)
+		active_checkpoint_position = player.global_position
+		_restore_progress()
 	if enable_enemy_ai and enemy != null:
 		enemy.state_changed.connect(_on_enemy_state_changed)
 		if enable_combat:
@@ -77,7 +96,7 @@ func _build_environment() -> void:
 	environment_node.name = "WorldEnvironment"
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("f5efe4")
+	environment.background_color = Color("e9f4f2" if level_id == 2 else "f5efe4")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("d9edff")
 	environment.ambient_light_energy = 0.78
@@ -210,6 +229,66 @@ func _build_goal() -> void:
 	area.body_entered.connect(_on_goal_body_entered)
 
 
+func _build_checkpoint() -> void:
+	checkpoint = CheckpointScript.new()
+	checkpoint.name = "Checkpoint_%02d" % level_id
+	checkpoint.checkpoint_id = "level_%02d_mid" % level_id
+	checkpoint.position = Vector3(-1.8 if level_id == 1 else 7.5, 0.0, 3.4 if level_id == 1 else -2.4)
+	checkpoint.activated.connect(_on_checkpoint_activated)
+	add_child(checkpoint)
+
+
+func _on_checkpoint_activated(checkpoint_id: String, spawn_position: Vector3) -> void:
+	active_checkpoint_id = checkpoint_id
+	active_checkpoint_position = spawn_position
+	player.spawn_position = spawn_position
+	_save_progress(level_id, get_tree().current_scene.scene_file_path if get_tree().current_scene != null else "")
+	if checkpoint_label != null:
+		checkpoint_label.text = "存档点：已激活 · %s" % checkpoint_id
+	if objective_label != null:
+		objective_label.text = "检查点已保存：重新进入会从这里继续"
+
+
+func _restore_progress() -> void:
+	var progress: Dictionary = save_manager.load_progress()
+	if progress.is_empty():
+		return
+	completed_levels.assign(progress.get("completed_levels", []))
+	if int(progress.get("current_level", 1)) != level_id:
+		return
+	var saved_position: Array = progress.get("checkpoint_position", [])
+	if saved_position.size() != 3:
+		return
+	active_checkpoint_id = str(progress.get("checkpoint_id", "start"))
+	active_checkpoint_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+	player.global_position = active_checkpoint_position
+	player.spawn_position = active_checkpoint_position
+	if checkpoint_label != null:
+		checkpoint_label.text = "存档点：已读取 · %s" % active_checkpoint_id
+
+
+func _save_progress(current_level: int, scene_path: String) -> bool:
+	return save_manager.save_progress({
+		"current_level": current_level,
+		"scene_path": scene_path,
+		"checkpoint_id": active_checkpoint_id,
+		"checkpoint_position": [active_checkpoint_position.x, active_checkpoint_position.y, active_checkpoint_position.z],
+		"completed_levels": completed_levels,
+	})
+
+
+func complete_current_level(perform_scene_change := true) -> String:
+	level_completed = true
+	if not completed_levels.has(level_id):
+		completed_levels.append(level_id)
+	completed_levels.sort()
+	var destination_level := level_id + 1 if not next_level_scene.is_empty() else level_id
+	_save_progress(destination_level, next_level_scene)
+	if not next_level_scene.is_empty() and perform_scene_change and auto_change_scene:
+		get_tree().change_scene_to_file.call_deferred(next_level_scene)
+	return next_level_scene
+
+
 func _build_episode_06_items() -> void:
 	var coin_positions := [Vector3(-9.0, 1.0, -2.4), Vector3(-2.5, 1.0, 3.8), Vector3(10.0, 1.0, 2.7)]
 	for index in coin_positions.size():
@@ -339,6 +418,15 @@ func _build_ui() -> void:
 	gate_status_label.add_theme_stylebox_override("normal", _label_box(Color("375b76e6"), Color("fffdf5")))
 	layer.add_child(gate_status_label)
 
+	checkpoint_label = Label.new()
+	checkpoint_label.text = "存档点：等待激活 · 第 %s 关" % level_id
+	checkpoint_label.visible = enable_persistence
+	checkpoint_label.position = Vector2(24, 208)
+	checkpoint_label.add_theme_font_size_override("font_size", 21)
+	checkpoint_label.add_theme_color_override("font_color", Color.WHITE)
+	checkpoint_label.add_theme_stylebox_override("normal", _label_box(Color("14796fe6"), Color("fffdf5")))
+	layer.add_child(checkpoint_label)
+
 	var controls := Label.new()
 	controls.text = "WASD / 方向键移动 · Space 跳跃 · J / 鼠标左键攻击 · R 重开" if enable_combat else "WASD / 方向键移动 · Space 跳跃 · R 重开"
 	controls.position = Vector2(24, 666)
@@ -352,7 +440,9 @@ func _build_ui() -> void:
 	win_panel.size = Vector2(420, 170)
 	win_panel.add_theme_stylebox_override("panel", _label_box(Color("174b43f2"), Color("f4c45b"), 5))
 	var win_label := Label.new()
-	if enable_collectibles:
+	if enable_persistence:
+		win_label.text = "检查点、读档与关卡切换已跑通！\n第 07 期真实工程验证完成"
+	elif enable_collectibles:
 		win_label.text = "金币、钥匙与机关门全部完成！\n第 06 期收集闭环已跑通\n按 R 重新开始"
 	elif enable_combat:
 		win_label.text = "史莱姆已被击败！\n第 05 期战斗系统已跑通\n按 R 重新开始"
@@ -382,7 +472,7 @@ func _on_enemy_health_changed(current_health: int, maximum_health: int) -> void:
 
 
 func _on_player_died() -> void:
-	objective_label.text = "生命归零：即将从起点重生"
+	objective_label.text = "生命归零：即将从已保存的检查点重生" if enable_persistence else "生命归零：即将从起点重生"
 
 
 func _on_enemy_defeated() -> void:
@@ -407,12 +497,20 @@ func _on_goal_body_entered(body: Node3D) -> void:
 				return
 			level_completed = true
 			win_panel.visible = true
-			objective_label.text = "完成：金币、钥匙、机关门和终点闭环均已验证"
+			if enable_persistence:
+				objective_label.text = "本关完成：进度已保存，正在进入下一关"
+				complete_current_level()
+			else:
+				objective_label.text = "完成：金币、钥匙、机关门和终点闭环均已验证"
 			return
 		if enable_combat and enemy != null and not enemy.is_defeated:
 			objective_label.text = "终点尚未解锁：先击败史莱姆"
 			return
 		win_panel.visible = true
+	if enable_persistence:
+		objective_label.text = "第 %s 关完成：进度已写入存档" % level_id
+		complete_current_level()
+	else:
 		objective_label.text = "完成：浮岛、玩家、镜头与终点均已验证" if not enable_enemy_ai else "完成：浮岛、玩家、导航与敌人状态机均已验证"
 
 
