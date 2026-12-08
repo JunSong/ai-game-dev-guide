@@ -7,7 +7,13 @@ var failures := 0
 
 
 func _initialize() -> void:
+	create_timer(15.0).timeout.connect(_on_timeout)
 	call_deferred("_run")
+
+
+func _on_timeout() -> void:
+	push_error("EPISODE 08 FAILED: test did not reach quit() within 15 seconds")
+	quit(1)
 
 
 func _run() -> void:
