@@ -12,8 +12,9 @@
 | 05 | [Godot 战斗系统](episode-03-04-godot-floating-island/) | Godot 4 | 攻击、生命、无敌时间、死亡与击败 |
 | 06 | [Godot 收集闭环](episode-03-04-godot-floating-island/) | Godot 4 | 金币、钥匙、机关门与组合通关条件 |
 | 07 | [Godot 存档与换关](episode-03-04-godot-floating-island/) | Godot 4 | 检查点、JSON 存档、重启读档与两关切换 |
+| 08 | [Godot 第二座浮岛](episode-03-04-godot-floating-island/) | Godot 4 | 可复用岛屿模块、新路线、双检查点与难度曲线 |
 
-第 03 至 07 期使用同一个累计工程，并为每一期保留可单独运行的场景检查点。
+第 03 至 08 期使用同一个累计工程，并为每一期保留可单独运行的场景检查点。
 
 ## 快速开始
 
@@ -27,7 +28,7 @@ npm run dev
 
 浏览器打开终端显示的地址。方向键或 `A/D` 移动，`W`、方向键上或空格跳跃，`R` 重新开始。
 
-### 第 03–07 期：Godot
+### 第 03–08 期：Godot
 
 使用 Godot 4.3 或更高版本打开：
 
@@ -49,6 +50,7 @@ godot --headless --path . --script res://tests/smoke_test.gd
 godot --headless --path . --script res://tests/episode_05_test.gd
 godot --headless --path . --script res://tests/episode_06_test.gd
 godot --headless --path . --script res://tests/episode_07_test.gd
+godot --headless --path . --script res://tests/episode_08_test.gd
 ```
 
 ## 素材与许可
