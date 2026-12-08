@@ -1,4 +1,4 @@
-extends FloatingIslandGame
+extends "res://scripts/main.gd"
 class_name Episode08Game
 
 const IslandChunkScript = preload("res://scripts/island_chunk.gd")
