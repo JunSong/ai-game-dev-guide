@@ -18,9 +18,6 @@ func _run() -> void:
 	var game = packed.instantiate()
 	game.save_path_override = TEST_SAVE_PATH
 	root.add_child(game)
-	await process_frame
-	await physics_frame
-	await process_frame
 
 	_assert(get_nodes_in_group("episode_08_chunk").size() == 3, "three reusable island chunks are instantiated")
 	_assert(game.get_node_or_null("Bridge_StartToRidge") != null, "start-to-ridge bridge exists")
@@ -48,8 +45,7 @@ func _run() -> void:
 	_assert(game.can_finish_level(), "coins, key, gate and combat unlock the goal")
 
 	save_manager.clear_save()
-	game.queue_free()
-	await process_frame
+	game.free()
 	if failures == 0:
 		print("EPISODE 08 PASSED: reusable chunks + new route + difficulty curve")
 	else:
