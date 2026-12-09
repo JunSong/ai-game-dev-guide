@@ -33,12 +33,12 @@ jobs:
       - name: Export Web release
         run: |
           mkdir -p build/web
-          godot --headless --path . --export-release "Web" build/web/index.html
+          HOME=/root godot --headless --path . --export-release "Web" build/web/index.html
           touch build/web/.nojekyll
       - name: Export Linux desktop release
         run: |
           mkdir -p build/desktop
-          godot --headless --path . --export-release "Linux Desktop" build/desktop/ai-game-dev-guide-linux.x86_64
+          HOME=/root godot --headless --path . --export-release "Linux Desktop" build/desktop/ai-game-dev-guide-linux.x86_64
           chmod +x build/desktop/ai-game-dev-guide-linux.x86_64
       - name: Upload desktop build
         uses: actions/upload-artifact@v4
