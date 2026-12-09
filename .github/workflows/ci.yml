@@ -47,3 +47,6 @@ jobs:
       - name: Validate episode 08 modular second-island level
         working-directory: episode-03-04-godot-floating-island
         run: godot --headless --path . --script res://tests/episode_08_test.gd
+      - name: Validate episode 09 export configuration
+        working-directory: episode-03-04-godot-floating-island
+        run: godot --headless --path . --script res://tests/episode_09_export_test.gd

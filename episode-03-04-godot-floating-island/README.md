@@ -1,6 +1,6 @@
-# 第 03–08 期：Godot 3D 浮岛连续教程工程
+# 第 03–09 期：Godot 3D 浮岛连续教程工程
 
-这是第 03 至 08 期视频对应的累计 Godot 工程。它不是效果图：打开 `project.godot` 后即可直接运行。
+这是第 03 至 09 期视频对应的累计 Godot 工程。它不是效果图：打开 `project.godot` 后即可直接运行。
 
 - `episode_03.tscn`：第 03 期完成时的可运行检查点，只包含浮岛关卡、玩家、镜头与终点。
 - `episode_04.tscn`：第 04 期完成时的检查点，在第 03 期基础上加入导航与敌人 AI。
@@ -63,6 +63,14 @@
 - 更快、三点生命的史莱姆提升最终战斗难度
 - 自动测试覆盖模块数量、路线、检查点、收集条件与难度参数
 
+## 第 09 期包含
+
+- Web 发布预设，输出稳定入口 `build/web/index.html`
+- Linux 桌面预设，资源包嵌入可执行文件
+- GitHub Actions 自动执行配置测试、Web 导出和桌面导出
+- Web 产物上传到 GitHub Pages，桌面产物保留为可下载构建
+- 自动测试覆盖导出预设、路径和最新累计场景
+
 ## 运行
 
 使用 Godot 4.3 或更高版本打开 `project.godot`：
@@ -73,6 +81,7 @@
 - 学到第 06 期时，打开 `episode_06.tscn` 并按 `F6`。
 - 学到第 07 期时，打开 `episode_07.tscn` 并按 `F6`。
 - 学到第 08 期时，按 `F5` 运行默认的 `main.tscn`。
+- 学到第 09 期时，使用下方命令导出，或推送到 `main` 自动发布。
 
 操作：
 
@@ -119,4 +128,12 @@ godot --headless --path . --script res://tests/episode_07_test.gd
 godot --headless --path . --script res://tests/episode_08_test.gd
 ```
 
-六条命令都会实际加载对应场景，不是只做静态语法检查。视频中的“通过”画面以真实测试输出为准。
+第 09 期验收“交付物真的能生成”：检查 Web 与 Linux 桌面预设、导出路径和累计主场景。
+
+```bash
+godot --headless --path . --script res://tests/episode_09_export_test.gd
+godot --headless --path . --export-release "Web" build/web/index.html
+godot --headless --path . --export-release "Linux Desktop" build/desktop/ai-game-dev-guide-linux.x86_64
+```
+
+测试与导出命令都会在 CI 中真实执行。视频中的“通过”和“已发布”画面以 GitHub Actions 与线上地址为准。

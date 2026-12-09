@@ -1,0 +1,65 @@
+name: Export and publish Godot game
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "episode-03-04-godot-floating-island/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: barichello/godot-ci:4.3
+    defaults:
+      run:
+        working-directory: episode-03-04-godot-floating-island
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate episode 09 export configuration
+        run: godot --headless --path . --script res://tests/episode_09_export_test.gd
+      - name: Export Web release
+        run: |
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" build/web/index.html
+          touch build/web/.nojekyll
+      - name: Export Linux desktop release
+        run: |
+          mkdir -p build/desktop
+          godot --headless --path . --export-release "Linux Desktop" build/desktop/ai-game-dev-guide-linux.x86_64
+          chmod +x build/desktop/ai-game-dev-guide-linux.x86_64
+      - name: Upload desktop build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-game-dev-guide-linux
+          path: episode-03-04-godot-floating-island/build/desktop/
+          if-no-files-found: error
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: episode-03-04-godot-floating-island/build/web/
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: export
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
