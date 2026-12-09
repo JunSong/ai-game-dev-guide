@@ -19,6 +19,7 @@ func _run() -> void:
 	_assert('binary_format/embed_pck=true' in content, "desktop build embeds its resource pack")
 	_assert(ProjectSettings.get_setting("application/run/main_scene") == "res://main.tscn", "export uses the cumulative playable scene")
 	_assert(FileAccess.file_exists("res://episode_08.tscn"), "latest completed level is included")
+	_assert(FileAccess.file_exists("res://assets/fonts/NotoSansSC-Regular.otf"), "web build bundles a Chinese UI font")
 
 	if failures == 0:
 		print("EPISODE 09 PASSED: web + desktop export presets are release-ready")

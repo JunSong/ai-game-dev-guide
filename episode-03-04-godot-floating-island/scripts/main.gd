@@ -7,6 +7,7 @@ const CollectibleScript = preload("res://scripts/collectible.gd")
 const GateScript = preload("res://scripts/gate.gd")
 const CheckpointScript = preload("res://scripts/checkpoint.gd")
 const SaveManagerScript = preload("res://scripts/save_manager.gd")
+const UIFont = preload("res://assets/fonts/NotoSansSC-Regular.otf")
 
 @export var enable_enemy_ai := true
 @export var enable_combat := true
@@ -359,6 +360,7 @@ func _build_ui() -> void:
 	add_child(layer)
 
 	objective_label = Label.new()
+	objective_label.add_theme_font_override("font", UIFont)
 	if enable_collectibles:
 		objective_label.text = "目标：收集 3 枚金币和金色钥匙，打开机关门"
 	elif not enable_enemy_ai:
@@ -374,6 +376,7 @@ func _build_ui() -> void:
 	layer.add_child(objective_label)
 
 	enemy_state_label = Label.new()
+	enemy_state_label.add_theme_font_override("font", UIFont)
 	enemy_state_label.text = "史莱姆：PATROL"
 	enemy_state_label.visible = enable_enemy_ai
 	enemy_state_label.position = Vector2(830, 22)
@@ -383,6 +386,7 @@ func _build_ui() -> void:
 	layer.add_child(enemy_state_label)
 
 	player_health_label = Label.new()
+	player_health_label.add_theme_font_override("font", UIFont)
 	player_health_label.text = "玩家生命：%s / %s" % [player.health, player.max_health]
 	player_health_label.visible = enable_enemy_ai and enable_combat
 	player_health_label.position = Vector2(24, 84)
@@ -392,6 +396,7 @@ func _build_ui() -> void:
 	layer.add_child(player_health_label)
 
 	enemy_health_label = Label.new()
+	enemy_health_label.add_theme_font_override("font", UIFont)
 	enemy_health_label.text = "史莱姆生命：%s / %s" % [enemy.health, enemy.max_health] if enemy != null else ""
 	enemy_health_label.visible = enable_enemy_ai and enable_combat
 	enemy_health_label.position = Vector2(830, 84)
@@ -401,6 +406,7 @@ func _build_ui() -> void:
 	layer.add_child(enemy_health_label)
 
 	progress_label = Label.new()
+	progress_label.add_theme_font_override("font", UIFont)
 	progress_label.text = "金币：0 / %s · 钥匙：未获得" % total_coins
 	progress_label.visible = enable_collectibles
 	progress_label.position = Vector2(24, 146)
@@ -410,6 +416,7 @@ func _build_ui() -> void:
 	layer.add_child(progress_label)
 
 	gate_status_label = Label.new()
+	gate_status_label.add_theme_font_override("font", UIFont)
 	gate_status_label.text = "机关门：上锁"
 	gate_status_label.visible = enable_collectibles
 	gate_status_label.position = Vector2(830, 146)
@@ -419,6 +426,7 @@ func _build_ui() -> void:
 	layer.add_child(gate_status_label)
 
 	checkpoint_label = Label.new()
+	checkpoint_label.add_theme_font_override("font", UIFont)
 	checkpoint_label.text = "存档点：等待激活 · 第 %s 关" % level_id
 	checkpoint_label.visible = enable_persistence
 	checkpoint_label.position = Vector2(24, 208)
@@ -428,6 +436,7 @@ func _build_ui() -> void:
 	layer.add_child(checkpoint_label)
 
 	var controls := Label.new()
+	controls.add_theme_font_override("font", UIFont)
 	controls.text = "WASD / 方向键移动 · Space 跳跃 · J / 鼠标左键攻击 · R 重开" if enable_combat else "WASD / 方向键移动 · Space 跳跃 · R 重开"
 	controls.position = Vector2(24, 666)
 	controls.add_theme_font_size_override("font_size", 18)
@@ -440,6 +449,7 @@ func _build_ui() -> void:
 	win_panel.size = Vector2(420, 170)
 	win_panel.add_theme_stylebox_override("panel", _label_box(Color("174b43f2"), Color("f4c45b"), 5))
 	var win_label := Label.new()
+	win_label.add_theme_font_override("font", UIFont)
 	if enable_persistence:
 		win_label.text = "检查点、读档与关卡切换已跑通！\n第 07 期真实工程验证完成"
 	elif enable_collectibles:
