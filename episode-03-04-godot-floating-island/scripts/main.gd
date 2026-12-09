@@ -8,6 +8,14 @@ const GateScript = preload("res://scripts/gate.gd")
 const CheckpointScript = preload("res://scripts/checkpoint.gd")
 const SaveManagerScript = preload("res://scripts/save_manager.gd")
 const UIFont = preload("res://assets/fonts/NotoSansSC-Regular.otf")
+const SKY_TOP := Color("4ba7e8")
+const SKY_HORIZON := Color("bcecff")
+const GRASS_LIGHT := Color("79c94b")
+const GRASS_DARK := Color("3f963b")
+const SOIL_WARM := Color("b76c3f")
+const CLIFF_STONE := Color("70627b")
+const WOOD_LIGHT := Color("c77b3d")
+const WOOD_DARK := Color("6f3c24")
 
 @export var enable_enemy_ai := true
 @export var enable_combat := true
@@ -78,9 +86,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if camera != null and is_instance_valid(player):
-		var desired: Vector3 = player.global_position + Vector3(11.5, 12.5, 15.5)
+		var desired: Vector3 = player.global_position + Vector3(11.0, 10.5, 13.5)
 		camera.global_position = camera.global_position.lerp(desired, clampf(delta * 4.0, 0.0, 1.0))
-		camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+		camera.look_at(player.global_position + Vector3(0, 0.75, 0), Vector3.UP)
 	if Input.is_action_just_pressed("restart"):
 		get_tree().reload_current_scene()
 
@@ -96,36 +104,52 @@ func _build_environment() -> void:
 	var environment_node := WorldEnvironment.new()
 	environment_node.name = "WorldEnvironment"
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("e9f4f2" if level_id == 2 else "f5efe4")
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = SKY_TOP
+	sky_material.sky_horizon_color = SKY_HORIZON
+	sky_material.ground_horizon_color = Color("d9f3e7")
+	sky_material.ground_bottom_color = Color("79b7bb")
+	sky_material.sun_angle_max = 18.0
+	sky_material.sun_curve = 0.08
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.background_mode = Environment.BG_SKY
+	environment.background_energy_multiplier = 0.82
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("d9edff")
-	environment.ambient_light_energy = 0.78
+	environment.ambient_light_color = Color("9dccdf")
+	environment.ambient_light_energy = 0.54
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 0.9
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 0.94
+	environment.adjustment_contrast = 1.08
+	environment.adjustment_saturation = 1.12
 	environment_node.environment = environment
 	add_child(environment_node)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "DirectionalLight3D"
-	sun.rotation_degrees = Vector3(-52, -38, 0)
-	sun.light_color = Color("fff1cf")
-	sun.light_energy = 1.35
+	sun.rotation_degrees = Vector3(-48, -34, 0)
+	sun.light_color = Color("ffe4b6")
+	sun.light_energy = 0.92
 	sun.shadow_enabled = true
+	sun.shadow_bias = 0.055
 	add_child(sun)
 
 
 func _build_islands() -> void:
-	_make_static_box("LeftIsland", Vector3(16, 1, 14), Vector3(-5, -0.5, 0), Color("77bd45"))
-	_make_static_box("RightIsland", Vector3(8, 1, 10), Vector3(11, -0.5, 0), Color("76b941"))
-	_make_static_box("Bridge", Vector3(4, 0.55, 2.0), Vector3(5, -0.2, 0), Color("b96d32"))
-
-	# Darker cliff layers make the generated primitives read as a floating island.
-	_make_mesh_box(self, "LeftCliff", Vector3(15.2, 2.7, 13.2), Vector3(-5, -2.25, 0), Color("6d5c70"))
-	_make_mesh_box(self, "RightCliff", Vector3(7.2, 2.5, 9.2), Vector3(11, -2.15, 0), Color("67586d"))
+	_make_static_box("LeftIsland", Vector3(16, 1, 14), Vector3(-5, -0.5, 0), GRASS_LIGHT, false)
+	_make_static_box("RightIsland", Vector3(8, 1, 10), Vector3(11, -0.5, 0), GRASS_LIGHT, false)
+	_make_island_visual("LeftIslandArt", Vector3(16, 1, 14), Vector3(-5, 0, 0), GRASS_LIGHT, SOIL_WARM, CLIFF_STONE)
+	_make_island_visual("RightIslandArt", Vector3(8, 1, 10), Vector3(11, 0, 0), Color("8ad653"), Color("c97743"), Color("665a78"))
+	_make_static_box("Bridge", Vector3(4, 0.55, 2.0), Vector3(5, -0.2, 0), WOOD_LIGHT, false)
+	_make_rope_bridge("BridgeArt", Vector3(5, 0.03, 0), 4.3, 2.0)
 
 	for cell in OBSTACLE_CELLS:
 		var position := Vector3(cell.x * CELL_SIZE, 0.75, cell.y * CELL_SIZE)
-		_make_static_box("Rock_%s_%s" % [cell.x, cell.y], Vector3(1.45, 1.5, 1.45), position, Color("8c8aa4"))
+		_make_static_box("Rock_%s_%s" % [cell.x, cell.y], Vector3(1.35, 1.35, 1.35), position, Color("7f7791"), false)
+		_make_rock(position + Vector3(0, -0.15, 0), 0.9, "RockArt_%s_%s" % [cell.x, cell.y])
 
 
 func _is_walkable_cell(cell: Vector2i) -> bool:
@@ -172,6 +196,12 @@ func _build_decorations() -> void:
 		_make_tree(tree_position)
 	for flower_position in [Vector3(-8, 0.05, 2), Vector3(-4, 0.05, 5), Vector3(0, 0.05, -5), Vector3(9, 0.05, 3), Vector3(13, 0.05, -2)]:
 		_make_flower(flower_position)
+	for bush_position in [Vector3(-12, 0, 1.5), Vector3(-6, 0, -5.2), Vector3(-1, 0, 4.7), Vector3(9.5, 0, -3.8), Vector3(13.2, 0, 2.2)]:
+		_make_bush(bush_position)
+	for rock_position in [Vector3(-9, 0.0, -1.8), Vector3(-2.0, 0.0, -4.8), Vector3(10.5, 0.0, 3.3)]:
+		_make_rock(rock_position, 0.45)
+	_make_cloud(Vector3(-12, 7.5, -10), 1.7)
+	_make_cloud(Vector3(11, 9.0, -15), 2.2)
 
 
 func _make_tree(at: Vector3) -> void:
@@ -179,17 +209,18 @@ func _make_tree(at: Vector3) -> void:
 	root.position = at
 	root.name = "PineTree"
 	add_child(root)
-	_make_mesh_box(root, "Trunk", Vector3(0.5, 1.5, 0.5), Vector3(0, 0.75, 0), Color("8b512b"))
-	for data in [[1.15, 1.3, 1.35], [0.9, 1.15, 2.0]]:
+	_make_cylinder(root, "Trunk", 0.28, 1.55, Vector3(0, 0.77, 0), Color("7d4528"), 7)
+	for data in [[1.25, 1.35, 1.35, "277a47"], [1.03, 1.25, 1.95, "3f9c50"], [0.78, 1.08, 2.48, "65b95c"]]:
 		var crown := MeshInstance3D.new()
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.0
 		cone.bottom_radius = data[0]
 		cone.height = data[1]
-		cone.radial_segments = 5
+		cone.radial_segments = 7
 		crown.mesh = cone
 		crown.position.y = data[2]
-		crown.material_override = _material(Color("59a52f" if data[2] < 1.5 else "75bd35"))
+		crown.material_override = _material(Color(str(data[3])))
+		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(crown)
 
 
@@ -198,15 +229,28 @@ func _make_flower(at: Vector3) -> void:
 	root.position = at
 	root.name = "Flower"
 	add_child(root)
+	_make_cylinder(root, "Stem", 0.035, 0.34, Vector3(0, 0.17, 0), Color("2f8d45"), 6)
 	for offset in [Vector3(0.12, 0.08, 0), Vector3(-0.12, 0.08, 0), Vector3(0, 0.08, 0.12), Vector3(0, 0.08, -0.12)]:
 		var petal := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
 		sphere.radius = 0.11
 		sphere.height = 0.12
+		sphere.radial_segments = 8
+		sphere.rings = 4
 		petal.mesh = sphere
-		petal.position = offset
-		petal.material_override = _material(Color.WHITE)
+		petal.position = offset + Vector3(0, 0.3, 0)
+		petal.material_override = _material(Color("fff7d1"))
 		root.add_child(petal)
+	var center := MeshInstance3D.new()
+	var center_mesh := SphereMesh.new()
+	center_mesh.radius = 0.09
+	center_mesh.height = 0.12
+	center_mesh.radial_segments = 8
+	center_mesh.rings = 4
+	center.mesh = center_mesh
+	center.position.y = 0.38
+	center.material_override = _material(Color("f6b93b"))
+	root.add_child(center)
 
 
 func _build_goal() -> void:
@@ -347,11 +391,11 @@ func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "IsometricCamera"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 18.5
+	camera.size = 16.8
 	camera.current = true
 	add_child(camera)
-	camera.global_position = player.global_position + Vector3(11.5, 12.5, 15.5)
-	camera.look_at(player.global_position + Vector3(0, 1, 0), Vector3.UP)
+	camera.global_position = player.global_position + Vector3(11.0, 10.5, 13.5)
+	camera.look_at(player.global_position + Vector3(0, 0.75, 0), Vector3.UP)
 
 
 func _build_ui() -> void:
@@ -370,9 +414,9 @@ func _build_ui() -> void:
 	else:
 		objective_label.text = "目标：穿过浮岛，观察史莱姆的巡逻与追击"
 	objective_label.position = Vector2(24, 22)
-	objective_label.add_theme_font_size_override("font_size", 24)
-	objective_label.add_theme_color_override("font_color", Color("174b43"))
-	objective_label.add_theme_stylebox_override("normal", _label_box(Color("fffdf5e6"), Color("174b43")))
+	objective_label.add_theme_font_size_override("font_size", 19)
+	objective_label.add_theme_color_override("font_color", Color("fff9e8"))
+	objective_label.add_theme_stylebox_override("normal", _label_box(Color("163a56d9"), Color("7dd3f4")))
 	layer.add_child(objective_label)
 
 	enemy_state_label = Label.new()
@@ -380,74 +424,75 @@ func _build_ui() -> void:
 	enemy_state_label.text = "史莱姆：PATROL"
 	enemy_state_label.visible = enable_enemy_ai
 	enemy_state_label.position = Vector2(830, 22)
-	enemy_state_label.add_theme_font_size_override("font_size", 22)
+	enemy_state_label.add_theme_font_size_override("font_size", 18)
 	enemy_state_label.add_theme_color_override("font_color", Color.WHITE)
-	enemy_state_label.add_theme_stylebox_override("normal", _label_box(Color("6953d6e6"), Color("fffdf5")))
+	enemy_state_label.add_theme_stylebox_override("normal", _label_box(Color("713ecbd9"), Color("d9b7ff")))
 	layer.add_child(enemy_state_label)
 
 	player_health_label = Label.new()
 	player_health_label.add_theme_font_override("font", UIFont)
 	player_health_label.text = "玩家生命：%s / %s" % [player.health, player.max_health]
 	player_health_label.visible = enable_enemy_ai and enable_combat
-	player_health_label.position = Vector2(24, 84)
-	player_health_label.add_theme_font_size_override("font_size", 21)
+	player_health_label.position = Vector2(24, 70)
+	player_health_label.add_theme_font_size_override("font_size", 17)
 	player_health_label.add_theme_color_override("font_color", Color.WHITE)
-	player_health_label.add_theme_stylebox_override("normal", _label_box(Color("d9412ae6"), Color("fffdf5")))
+	player_health_label.add_theme_stylebox_override("normal", _label_box(Color("c84b3ed9"), Color("ffc6a8")))
 	layer.add_child(player_health_label)
 
 	enemy_health_label = Label.new()
 	enemy_health_label.add_theme_font_override("font", UIFont)
 	enemy_health_label.text = "史莱姆生命：%s / %s" % [enemy.health, enemy.max_health] if enemy != null else ""
 	enemy_health_label.visible = enable_enemy_ai and enable_combat
-	enemy_health_label.position = Vector2(830, 84)
-	enemy_health_label.add_theme_font_size_override("font_size", 21)
+	enemy_health_label.position = Vector2(830, 70)
+	enemy_health_label.add_theme_font_size_override("font_size", 17)
 	enemy_health_label.add_theme_color_override("font_color", Color.WHITE)
-	enemy_health_label.add_theme_stylebox_override("normal", _label_box(Color("6953d6e6"), Color("fffdf5")))
+	enemy_health_label.add_theme_stylebox_override("normal", _label_box(Color("713ecbd9"), Color("d9b7ff")))
 	layer.add_child(enemy_health_label)
 
 	progress_label = Label.new()
 	progress_label.add_theme_font_override("font", UIFont)
 	progress_label.text = "金币：0 / %s · 钥匙：未获得" % total_coins
 	progress_label.visible = enable_collectibles
-	progress_label.position = Vector2(24, 146)
-	progress_label.add_theme_font_size_override("font_size", 21)
-	progress_label.add_theme_color_override("font_color", Color("174b43"))
-	progress_label.add_theme_stylebox_override("normal", _label_box(Color("fff4cee6"), Color("d09a28")))
+	progress_label.position = Vector2(24, 116)
+	progress_label.add_theme_font_size_override("font_size", 17)
+	progress_label.add_theme_color_override("font_color", Color("fff8d7"))
+	progress_label.add_theme_stylebox_override("normal", _label_box(Color("9b6a24d9"), Color("ffd86e")))
 	layer.add_child(progress_label)
 
 	gate_status_label = Label.new()
 	gate_status_label.add_theme_font_override("font", UIFont)
 	gate_status_label.text = "机关门：上锁"
 	gate_status_label.visible = enable_collectibles
-	gate_status_label.position = Vector2(830, 146)
-	gate_status_label.add_theme_font_size_override("font_size", 21)
+	gate_status_label.position = Vector2(830, 116)
+	gate_status_label.add_theme_font_size_override("font_size", 17)
 	gate_status_label.add_theme_color_override("font_color", Color.WHITE)
-	gate_status_label.add_theme_stylebox_override("normal", _label_box(Color("375b76e6"), Color("fffdf5")))
+	gate_status_label.add_theme_stylebox_override("normal", _label_box(Color("31586fd9"), Color("9fdcf2")))
 	layer.add_child(gate_status_label)
 
 	checkpoint_label = Label.new()
 	checkpoint_label.add_theme_font_override("font", UIFont)
 	checkpoint_label.text = "存档点：等待激活 · 第 %s 关" % level_id
 	checkpoint_label.visible = enable_persistence
-	checkpoint_label.position = Vector2(24, 208)
-	checkpoint_label.add_theme_font_size_override("font_size", 21)
+	checkpoint_label.position = Vector2(24, 162)
+	checkpoint_label.add_theme_font_size_override("font_size", 17)
 	checkpoint_label.add_theme_color_override("font_color", Color.WHITE)
-	checkpoint_label.add_theme_stylebox_override("normal", _label_box(Color("14796fe6"), Color("fffdf5")))
+	checkpoint_label.add_theme_stylebox_override("normal", _label_box(Color("176e69d9"), Color("8cebd8")))
 	layer.add_child(checkpoint_label)
 
 	var controls := Label.new()
 	controls.add_theme_font_override("font", UIFont)
 	controls.text = "WASD / 方向键移动 · Space 跳跃 · J / 鼠标左键攻击 · R 重开" if enable_combat else "WASD / 方向键移动 · Space 跳跃 · R 重开"
-	controls.position = Vector2(24, 666)
-	controls.add_theme_font_size_override("font_size", 18)
-	controls.add_theme_color_override("font_color", Color("294b47"))
+	controls.position = Vector2(24, 668)
+	controls.add_theme_font_size_override("font_size", 16)
+	controls.add_theme_color_override("font_color", Color("fff9e8"))
+	controls.add_theme_stylebox_override("normal", _label_box(Color("163a56b8"), Color("7dd3f4"), 1))
 	layer.add_child(controls)
 
 	win_panel = PanelContainer.new()
 	win_panel.visible = false
 	win_panel.position = Vector2(330, 255)
 	win_panel.size = Vector2(420, 170)
-	win_panel.add_theme_stylebox_override("panel", _label_box(Color("174b43f2"), Color("f4c45b"), 5))
+	win_panel.add_theme_stylebox_override("panel", _label_box(Color("173653f2"), Color("ffd46a"), 4))
 	var win_label := Label.new()
 	win_label.add_theme_font_override("font", UIFont)
 	if enable_persistence:
@@ -524,7 +569,7 @@ func _on_goal_body_entered(body: Node3D) -> void:
 		objective_label.text = "完成：浮岛、玩家、镜头与终点均已验证" if not enable_enemy_ai else "完成：浮岛、玩家、导航与敌人状态机均已验证"
 
 
-func _make_static_box(node_name: String, size: Vector3, at: Vector3, color: Color) -> StaticBody3D:
+func _make_static_box(node_name: String, size: Vector3, at: Vector3, color: Color, visible_mesh := true) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = node_name
 	body.position = at
@@ -535,7 +580,8 @@ func _make_static_box(node_name: String, size: Vector3, at: Vector3, color: Colo
 	shape.size = size
 	collision.shape = shape
 	body.add_child(collision)
-	_make_mesh_box(body, "Mesh", size, Vector3.ZERO, color)
+	if visible_mesh:
+		_make_mesh_box(body, "Mesh", size, Vector3.ZERO, color)
 	add_child(body)
 	return body
 
@@ -552,10 +598,191 @@ func _make_mesh_box(parent: Node3D, node_name: String, size: Vector3, at: Vector
 	return mesh_instance
 
 
+func _make_island_visual(node_name: String, size: Vector3, at: Vector3, grass_color: Color, soil_color: Color, stone_color: Color) -> Node3D:
+	var root := Node3D.new()
+	root.name = node_name
+	root.position = at
+	add_child(root)
+	_make_scaled_cylinder(root, "GrassTop", 1.0, 0.98, 0.48, Vector3(0, -0.24, 0), grass_color, Vector2(size.x * 0.5, size.z * 0.5), 12)
+	_make_scaled_cylinder(root, "WarmSoil", 0.97, 0.87, 0.72, Vector3(0, -0.82, 0), soil_color, Vector2(size.x * 0.5, size.z * 0.5), 12)
+	_make_scaled_cylinder(root, "RockCliff", 0.84, 0.48, 2.9, Vector3(0, -2.62, 0), stone_color, Vector2(size.x * 0.5, size.z * 0.5), 10)
+	for data in [
+		[Vector3(-size.x * 0.25, -3.65, size.z * 0.23), 0.5],
+		[Vector3(size.x * 0.18, -3.55, -size.z * 0.28), 0.42],
+		[Vector3(size.x * 0.32, -3.45, size.z * 0.16), 0.34],
+	]:
+		_make_rock(root.to_global(data[0]), float(data[1]), "%s_FloatingRock" % node_name)
+	return root
+
+
+func _make_scaled_cylinder(parent: Node3D, node_name: String, top_radius: float, bottom_radius: float, height: float, at: Vector3, color: Color, footprint: Vector2, segments := 10) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top_radius
+	mesh.bottom_radius = bottom_radius
+	mesh.height = height
+	mesh.radial_segments = segments
+	mesh.rings = 1
+	instance.mesh = mesh
+	instance.position = at
+	instance.scale = Vector3(footprint.x, 1.0, footprint.y)
+	instance.material_override = _material(color)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(instance)
+	return instance
+
+
+func _make_cylinder(parent: Node3D, node_name: String, radius: float, height: float, at: Vector3, color: Color, segments := 8) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = segments
+	instance.mesh = mesh
+	instance.position = at
+	instance.material_override = _material(color)
+	parent.add_child(instance)
+	return instance
+
+
+func _make_rope_bridge(node_name: String, at: Vector3, length: float, width: float) -> void:
+	var root := Node3D.new()
+	root.name = node_name
+	root.position = at
+	add_child(root)
+	var plank_count := maxi(7, int(round(length / 0.42)))
+	for index in plank_count:
+		var ratio := float(index) / float(maxi(1, plank_count - 1))
+		var x := lerpf(-length * 0.5, length * 0.5, ratio)
+		var dip := -sin(ratio * PI) * 0.16
+		_make_mesh_box(root, "Plank%02d" % index, Vector3(length / plank_count * 0.9, 0.16, width), Vector3(x, dip, 0), Color("c77b3d" if index % 2 == 0 else "a95f32"))
+	for x in [-length * 0.5, length * 0.5]:
+		for z in [-width * 0.52, width * 0.52]:
+			_make_cylinder(root, "BridgePost", 0.09, 1.25, Vector3(x, 0.55, z), WOOD_DARK, 8)
+	for z in [-width * 0.52, width * 0.52]:
+		_make_mesh_box(root, "RopeRail", Vector3(length, 0.07, 0.07), Vector3(0, 0.92, z), Color("e1c18c"))
+
+
+func _make_rock(at: Vector3, scale_value: float, node_name := "RockArt") -> void:
+	var root := Node3D.new()
+	root.name = node_name
+	root.position = at
+	add_child(root)
+	for data in [
+		[Vector3.ZERO, Vector3(1.0, 0.72, 0.86), Color("736b80")],
+		[Vector3(scale_value * 0.52, scale_value * 0.05, -scale_value * 0.18), Vector3(0.55, 0.48, 0.62), Color("91879d")],
+	]:
+		var instance := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = scale_value
+		mesh.height = scale_value * 2.0
+		mesh.radial_segments = 7
+		mesh.rings = 4
+		instance.mesh = mesh
+		instance.position = data[0]
+		instance.scale = data[1]
+		instance.material_override = _material(data[2])
+		root.add_child(instance)
+
+
+func _make_bush(at: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "LeafBush"
+	root.position = at
+	add_child(root)
+	for data in [
+		[Vector3(-0.42, 0.42, 0), 0.55, Color("3f9f4c")],
+		[Vector3(0.3, 0.48, 0.12), 0.62, Color("65bd4f")],
+		[Vector3(0, 0.68, -0.25), 0.52, Color("83d355")],
+	]:
+		var instance := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = float(data[1])
+		mesh.height = float(data[1]) * 1.6
+		mesh.radial_segments = 8
+		mesh.rings = 4
+		instance.mesh = mesh
+		instance.position = data[0]
+		instance.material_override = _material(data[2])
+		root.add_child(instance)
+
+
+func _make_cloud(at: Vector3, scale_value: float) -> void:
+	var root := Node3D.new()
+	root.name = "Cloud"
+	root.position = at
+	root.scale = Vector3.ONE * scale_value
+	add_child(root)
+	for data in [[Vector3(-0.55, 0, 0), 0.55], [Vector3.ZERO, 0.72], [Vector3(0.62, -0.02, 0.06), 0.5], [Vector3(0.08, 0.28, -0.08), 0.48]]:
+		var puff := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = float(data[1])
+		mesh.height = float(data[1]) * 1.45
+		mesh.radial_segments = 10
+		mesh.rings = 5
+		puff.mesh = mesh
+		puff.position = data[0]
+		puff.material_override = _material(Color("f8fbff"))
+		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(puff)
+
+
+func _make_windmill(at: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "StorybookWindmill"
+	root.position = at
+	root.rotation_degrees.y = -18
+	add_child(root)
+	_make_scaled_cylinder(root, "Tower", 0.72, 0.95, 2.8, Vector3(0, 1.4, 0), Color("f0d9b5"), Vector2(1.0, 1.0), 10)
+	var roof := MeshInstance3D.new()
+	var roof_mesh := CylinderMesh.new()
+	roof_mesh.top_radius = 0.0
+	roof_mesh.bottom_radius = 1.18
+	roof_mesh.height = 1.15
+	roof_mesh.radial_segments = 10
+	roof.mesh = roof_mesh
+	roof.position.y = 3.25
+	roof.material_override = _material(Color("d95b3f"))
+	root.add_child(roof)
+	_make_mesh_box(root, "Door", Vector3(0.58, 1.05, 0.12), Vector3(0, 0.62, 0.91), Color("7a452d"))
+	var hub := Node3D.new()
+	hub.name = "WindmillBlades"
+	hub.position = Vector3(0, 2.35, 1.08)
+	hub.rotation_degrees.z = 15
+	root.add_child(hub)
+	for angle in [0.0, 90.0, 180.0, 270.0]:
+		var radians := deg_to_rad(angle)
+		var blade_position := Vector3(-sin(radians) * 0.82, cos(radians) * 0.82, 0)
+		var blade := _make_mesh_box(hub, "Blade", Vector3(0.24, 1.75, 0.10), blade_position, Color("f3dfb6"))
+		blade.rotation_degrees.z = angle
+	var hub_mesh := _make_cylinder(hub, "Hub", 0.18, 0.24, Vector3.ZERO, Color("8a4d2f"), 10)
+	hub_mesh.rotation_degrees.x = 90
+
+
+func _make_waterfall(at: Vector3, width: float, height: float) -> void:
+	var water := MeshInstance3D.new()
+	water.name = "Waterfall"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(width, height, 0.10)
+	water.mesh = mesh
+	water.position = at
+	var material := _material(Color("43c7e8aa"))
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.emission_enabled = true
+	material.emission = Color("3fbfe2")
+	material.emission_energy_multiplier = 0.45
+	water.material_override = material
+	add_child(water)
+
+
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = 0.82
+	material.roughness = 0.88
+	material.metallic = 0.0
 	return material
 
 
@@ -565,8 +792,8 @@ func _label_box(color: Color, border: Color, width := 2) -> StyleBoxFlat:
 	box.border_color = border
 	box.set_border_width_all(width)
 	box.set_corner_radius_all(12)
-	box.content_margin_left = 14
-	box.content_margin_right = 14
-	box.content_margin_top = 9
-	box.content_margin_bottom = 9
+	box.content_margin_left = 11
+	box.content_margin_right = 11
+	box.content_margin_top = 6
+	box.content_margin_bottom = 6
 	return box

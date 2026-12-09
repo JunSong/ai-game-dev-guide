@@ -25,6 +25,7 @@ var detection_area: Area3D
 var health := 2
 var attack_cooldown_remaining := 0.0
 var is_defeated := false
+var visual_time := 0.0
 
 
 func _ready() -> void:
@@ -55,6 +56,12 @@ func force_lose() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	visual_time += delta
+	var visual_root := get_node_or_null("VisualRoot") as Node3D
+	if visual_root != null:
+		visual_root.position.y = sin(visual_time * 4.2) * 0.045
+		var squash := 1.0 + sin(visual_time * 4.2) * 0.035
+		visual_root.scale = Vector3(1.0 / squash, squash, 1.0 / squash)
 	attack_cooldown_remaining = maxf(0.0, attack_cooldown_remaining - delta)
 	if is_defeated:
 		return
@@ -230,35 +237,54 @@ func _build_slime() -> void:
 	var root := Node3D.new()
 	root.name = "VisualRoot"
 	add_child(root)
-	var body := MeshInstance3D.new()
-	body.name = "SlimeBody"
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.62
-	sphere.height = 0.9
-	sphere.radial_segments = 12
-	sphere.rings = 6
-	body.mesh = sphere
-	body.position.y = 0.45
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("6953d6")
-	material.roughness = 0.72
-	body.material_override = material
-	root.add_child(body)
-	_make_eye(root, Vector3(-0.19, 0.55, 0.5))
-	_make_eye(root, Vector3(0.19, 0.55, 0.5))
+	_make_sphere(root, "SlimeBody", 0.68, Vector3(0, 0.48, 0), Vector3(1.05, 0.76, 0.92), Color("9a4fe0"), 14, 7)
+	_make_sphere(root, "SlimeHighlight", 0.28, Vector3(-0.23, 0.70, 0.40), Vector3(0.72, 0.42, 0.32), Color("d8a0ff"), 10, 5)
+	_make_sphere(root, "LeftFoot", 0.29, Vector3(-0.34, 0.18, 0.02), Vector3(1.15, 0.58, 0.90), Color("823cc7"), 10, 5)
+	_make_sphere(root, "RightFoot", 0.29, Vector3(0.34, 0.18, 0.02), Vector3(1.15, 0.58, 0.90), Color("823cc7"), 10, 5)
+	_make_eye(root, Vector3(-0.20, 0.57, 0.55))
+	_make_eye(root, Vector3(0.20, 0.57, 0.55))
+	_make_sphere(root, "LeftBlush", 0.08, Vector3(-0.39, 0.43, 0.52), Vector3(1.15, 0.55, 0.35), Color("f28cb8"), 8, 4)
+	_make_sphere(root, "RightBlush", 0.08, Vector3(0.39, 0.43, 0.52), Vector3(1.15, 0.55, 0.35), Color("f28cb8"), 8, 4)
+	var mouth := MeshInstance3D.new()
+	mouth.name = "Smile"
+	var mouth_mesh := TorusMesh.new()
+	mouth_mesh.inner_radius = 0.09
+	mouth_mesh.outer_radius = 0.14
+	mouth_mesh.rings = 10
+	mouth_mesh.ring_segments = 6
+	mouth.mesh = mouth_mesh
+	mouth.position = Vector3(0, 0.39, 0.61)
+	mouth.rotation_degrees.x = 90
+	mouth.scale = Vector3(1.0, 0.55, 1.0)
+	mouth.material_override = _material(Color("4b235f"))
+	root.add_child(mouth)
 
 
 func _make_eye(parent: Node3D, at: Vector3) -> void:
-	var eye := MeshInstance3D.new()
+	_make_sphere(parent, "EyeWhite", 0.105, at, Vector3(0.86, 1.12, 0.62), Color("fffaf0"), 10, 5)
+	_make_sphere(parent, "Pupil", 0.055, at + Vector3(0, -0.005, 0.075), Vector3(0.82, 1.12, 0.52), Color("34213d"), 9, 4)
+	_make_sphere(parent, "EyeSpark", 0.018, at + Vector3(-0.016, 0.025, 0.112), Vector3.ONE, Color.WHITE, 7, 3)
+
+
+func _make_sphere(parent: Node3D, node_name: String, radius: float, at: Vector3, scale_value: Vector3, color: Color, segments := 12, rings := 6) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
 	var mesh := SphereMesh.new()
-	mesh.radius = 0.08
-	mesh.height = 0.16
-	eye.mesh = mesh
-	eye.position = at
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = segments
+	mesh.rings = rings
+	instance.mesh = mesh
+	instance.position = at
+	instance.scale = scale_value
+	instance.material_override = _material(color)
+	parent.add_child(instance)
+	return instance
+
+
+func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("fff0a6")
-	material.emission_enabled = true
-	material.emission = Color("ffdf72")
-	material.emission_energy_multiplier = 1.8
-	eye.material_override = material
-	parent.add_child(eye)
+	material.albedo_color = color
+	material.roughness = 0.74
+	material.metallic = 0.0
+	return material

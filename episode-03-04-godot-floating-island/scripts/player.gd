@@ -139,16 +139,39 @@ func _build_character() -> void:
 	root.name = "VisualRoot"
 	add_child(root)
 
-	_make_box(root, "Body", Vector3(0.62, 0.62, 0.44), Vector3(0, 0.78, 0), Color("2f80b9"))
-	_make_box(root, "Head", Vector3(0.56, 0.5, 0.5), Vector3(0, 1.36, 0), Color("f1b58b"))
-	_make_box(root, "Cap", Vector3(0.72, 0.2, 0.62), Vector3(0, 1.69, -0.02), Color("ef4035"))
-	_make_box(root, "CapBrim", Vector3(0.3, 0.1, 0.25), Vector3(0, 1.6, 0.34), Color("c92e28"))
-	_make_box(root, "Backpack", Vector3(0.52, 0.55, 0.24), Vector3(0, 0.87, -0.33), Color("a55f2c"))
-	_make_box(root, "LeftLeg", Vector3(0.22, 0.48, 0.24), Vector3(-0.19, 0.27, 0), Color("353a43"))
-	_make_box(root, "RightLeg", Vector3(0.22, 0.48, 0.24), Vector3(0.19, 0.27, 0), Color("353a43"))
-	_make_box(root, "LeftEye", Vector3(0.08, 0.08, 0.03), Vector3(-0.13, 1.4, 0.265), Color.WHITE)
-	_make_box(root, "RightEye", Vector3(0.08, 0.08, 0.03), Vector3(0.13, 1.4, 0.265), Color.WHITE)
-	_make_box(root, "Sword", Vector3(0.12, 0.75, 0.12), Vector3(0.58, 0.92, 0.18), Color("f4c45b"))
+	# Rounded low-poly proportions match the red-hatted hero used throughout the video.
+	_make_sphere(root, "Body", 0.48, Vector3(0, 0.91, 0), Vector3(0.92, 1.02, 0.72), Color("2f78b7"))
+	_make_sphere(root, "Head", 0.49, Vector3(0, 1.53, 0.04), Vector3(1.0, 1.06, 0.92), Color("f2b184"), 14, 7)
+	_make_sphere(root, "HairBack", 0.48, Vector3(0, 1.63, -0.13), Vector3(1.03, 0.88, 0.83), Color("70412d"), 12, 6)
+	_make_sphere(root, "Face", 0.43, Vector3(0, 1.52, 0.13), Vector3(0.96, 1.0, 0.78), Color("f3b88d"), 14, 7)
+
+	_make_sphere(root, "Cap", 0.55, Vector3(0, 1.93, -0.03), Vector3(1.05, 0.43, 0.96), Color("d94c36"), 12, 6)
+	_make_box(root, "CapBrim", Vector3(0.58, 0.11, 0.34), Vector3(0, 1.83, 0.35), Color("b7352b"))
+	_make_sphere(root, "CapTail", 0.22, Vector3(-0.38, 2.02, -0.22), Vector3(1.5, 0.62, 0.72), Color("d94c36"), 10, 5)
+
+	_make_cylinder(root, "Scarf", 0.34, 0.18, Vector3(0, 1.15, 0.02), Color("c83d32"), 12)
+	var scarf_tail := _make_box(root, "ScarfTail", Vector3(0.18, 0.62, 0.12), Vector3(-0.48, 1.12, -0.18), Color("c83d32"))
+	scarf_tail.rotation_degrees.z = -48
+
+	_make_sphere(root, "LeftArm", 0.19, Vector3(-0.47, 0.96, 0.03), Vector3(0.8, 1.45, 0.8), Color("9b5733"), 10, 5)
+	_make_sphere(root, "RightArm", 0.19, Vector3(0.47, 0.98, 0.05), Vector3(0.8, 1.45, 0.8), Color("9b5733"), 10, 5)
+	_make_cylinder(root, "LeftLeg", 0.16, 0.52, Vector3(-0.22, 0.35, 0), Color("6e432d"), 9)
+	_make_cylinder(root, "RightLeg", 0.16, 0.52, Vector3(0.22, 0.35, 0), Color("6e432d"), 9)
+	_make_sphere(root, "LeftBoot", 0.19, Vector3(-0.22, 0.12, 0.13), Vector3(0.95, 0.72, 1.28), Color("4a3228"), 10, 5)
+	_make_sphere(root, "RightBoot", 0.19, Vector3(0.22, 0.12, 0.13), Vector3(0.95, 0.72, 1.28), Color("4a3228"), 10, 5)
+
+	_make_box(root, "Backpack", Vector3(0.58, 0.65, 0.28), Vector3(0, 0.95, -0.42), Color("a96a3d"))
+	var bedroll := _make_cylinder(root, "Bedroll", 0.18, 0.56, Vector3(0, 1.27, -0.48), Color("d7ae6a"), 10)
+	bedroll.rotation_degrees.z = 90
+
+	_make_sphere(root, "LeftEye", 0.065, Vector3(-0.16, 1.58, 0.48), Vector3(0.75, 1.18, 0.55), Color("342a2a"), 10, 5)
+	_make_sphere(root, "RightEye", 0.065, Vector3(0.16, 1.58, 0.48), Vector3(0.75, 1.18, 0.55), Color("342a2a"), 10, 5)
+	_make_box(root, "Smile", Vector3(0.16, 0.035, 0.025), Vector3(0, 1.39, 0.49), Color("8e3c38"))
+
+	var sword := _make_box(root, "Sword", Vector3(0.10, 0.78, 0.08), Vector3(0.62, 0.92, 0.18), Color("e8edf3"))
+	sword.rotation_degrees.z = -20
+	var sword_guard := _make_box(root, "SwordGuard", Vector3(0.34, 0.08, 0.10), Vector3(0.49, 0.62, 0.18), Color("f2b642"))
+	sword_guard.rotation_degrees.z = -20
 
 
 func _build_attack_area() -> void:
@@ -166,7 +189,7 @@ func _build_attack_area() -> void:
 	$VisualRoot.add_child(attack_area)
 
 
-func _make_box(parent: Node3D, node_name: String, size: Vector3, at: Vector3, color: Color) -> void:
+func _make_box(parent: Node3D, node_name: String, size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = node_name
 	var mesh := BoxMesh.new()
@@ -178,3 +201,43 @@ func _make_box(parent: Node3D, node_name: String, size: Vector3, at: Vector3, co
 	material.roughness = 0.86
 	mesh_instance.material_override = material
 	parent.add_child(mesh_instance)
+	return mesh_instance
+
+
+func _make_sphere(parent: Node3D, node_name: String, radius: float, at: Vector3, scale_value: Vector3, color: Color, segments := 12, rings := 6) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = segments
+	mesh.rings = rings
+	instance.mesh = mesh
+	instance.position = at
+	instance.scale = scale_value
+	instance.material_override = _material(color)
+	parent.add_child(instance)
+	return instance
+
+
+func _make_cylinder(parent: Node3D, node_name: String, radius: float, height: float, at: Vector3, color: Color, segments := 10) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = segments
+	instance.mesh = mesh
+	instance.position = at
+	instance.material_override = _material(color)
+	parent.add_child(instance)
+	return instance
+
+
+func _material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.86
+	material.metallic = 0.0
+	return material

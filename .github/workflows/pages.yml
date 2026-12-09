@@ -28,8 +28,12 @@ jobs:
         working-directory: episode-03-04-godot-floating-island
     steps:
       - uses: actions/checkout@v6
+      - name: Import Godot resources
+        run: godot --headless --editor --path . --quit
       - name: Validate episode 09 export configuration
         run: godot --headless --path . --script res://tests/episode_09_export_test.gd
+      - name: Validate video art direction
+        run: godot --headless --path . --script res://tests/visual_parity_test.gd
       - name: Export Web release
         run: |
           mkdir -p build/web

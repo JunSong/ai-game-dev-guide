@@ -25,9 +25,9 @@ func activate(body: Node3D) -> bool:
 	ring_material.albedo_color = Color("58d6c7")
 	ring_material.emission_enabled = true
 	ring_material.emission = Color("58d6c7")
-	ring_material.emission_energy_multiplier = 2.2
+	ring_material.emission_energy_multiplier = 0.9
 	beacon_light.light_color = Color("72f1db")
-	beacon_light.light_energy = 4.2
+	beacon_light.light_energy = 1.45
 	activated.emit(checkpoint_id, global_position + Vector3(0, 1.15, 0))
 	return true
 
@@ -74,11 +74,11 @@ func _build_beacon() -> void:
 	beam_mesh.height = 2.6
 	beam.mesh = beam_mesh
 	beam.position.y = 1.55
-	var beam_material := _material(Color("86e8da66"))
+	var beam_material := _material(Color("66d8e075"))
 	beam_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	beam_material.emission_enabled = true
 	beam_material.emission = Color("58d6c7")
-	beam_material.emission_energy_multiplier = 1.6
+	beam_material.emission_energy_multiplier = 0.55
 	beam.material_override = beam_material
 	add_child(beam)
 
@@ -86,7 +86,7 @@ func _build_beacon() -> void:
 	beacon_light.position.y = 1.4
 	beacon_light.omni_range = 5.5
 	beacon_light.light_color = Color("f2b84b")
-	beacon_light.light_energy = 2.0
+	beacon_light.light_energy = 0.8
 	add_child(beacon_light)
 
 

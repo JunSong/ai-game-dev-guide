@@ -53,3 +53,6 @@ jobs:
       - name: Validate episode 09 export configuration
         working-directory: episode-03-04-godot-floating-island
         run: godot --headless --path . --script res://tests/episode_09_export_test.gd
+      - name: Validate published scene matches the video art direction
+        working-directory: episode-03-04-godot-floating-island
+        run: godot --headless --path . --script res://tests/visual_parity_test.gd

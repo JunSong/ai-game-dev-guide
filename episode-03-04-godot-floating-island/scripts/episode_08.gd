@@ -30,28 +30,30 @@ func _build_islands() -> void:
 		"START",
 		Vector3(-9, 0, 1),
 		Vector3(10, 1, 10),
-		Color("75bd45"),
-		Color("64546d"),
+		Color("77cb4f"),
+		Color("71627b"),
 		[Vector3(-2, 0, 2), Vector3(2.2, 0, -2.1)]
 	)
 	_add_chunk(
 		"RIDGE",
 		Vector3(0, 0, -1),
 		Vector3(7, 1, 8),
-		Color("68ae4e"),
-		Color("594c68"),
+		Color("57b84b"),
+		Color("655871"),
 		[Vector3(0.2, 0, 0.1), Vector3(2.1, 0, -2.1)]
 	)
 	_add_chunk(
 		"SUMMIT",
 		Vector3(10, 0, 1),
 		Vector3(8, 1, 10),
-		Color("85c34a"),
-		Color("62526b"),
+		Color("8bd454"),
+		Color("74637f"),
 		[Vector3(-2.0, 0, 2.2), Vector3(1.8, 0, -2.0)]
 	)
-	_make_static_box("Bridge_StartToRidge", Vector3(2.5, 0.5, 1.6), Vector3(-3.9, -0.22, -1), Color("b96d32"))
-	_make_static_box("Bridge_RidgeToSummit", Vector3(3.2, 0.5, 1.35), Vector3(4.8, -0.22, 0), Color("a8602d"))
+	_make_static_box("Bridge_StartToRidge", Vector3(2.5, 0.5, 1.6), Vector3(-3.9, -0.22, -1), Color("b96d32"), false)
+	_make_static_box("Bridge_RidgeToSummit", Vector3(3.2, 0.5, 1.35), Vector3(4.8, -0.22, 0), Color("a8602d"), false)
+	_make_rope_bridge("BridgeArt_StartToRidge", Vector3(-3.9, 0.03, -1), 2.7, 1.6)
+	_make_rope_bridge("BridgeArt_RidgeToSummit", Vector3(4.8, 0.03, 0), 3.4, 1.35)
 
 
 func _add_chunk(
@@ -109,9 +111,9 @@ func _build_navigation_mesh() -> void:
 
 func _build_decorations() -> void:
 	for tree_position in [
-		Vector3(-12, 0, -2.8), Vector3(-7, 0, 4.4),
-		Vector3(-1.8, 0, -4.2), Vector3(1.8, 0, 2.2),
-		Vector3(8, 0, 4.4), Vector3(12.5, 0, -3.0),
+		Vector3(-12.2, 0, -2.9), Vector3(-6.8, 0, 4.3),
+		Vector3(-1.6, 0, -4.2), Vector3(1.8, 0, 2.2),
+		Vector3(8.2, 0, 4.4), Vector3(12.6, 0, -3.0),
 	]:
 		_make_tree(tree_position)
 	for flower_position in [
@@ -119,6 +121,17 @@ func _build_decorations() -> void:
 		Vector3(-2, 0.05, 1), Vector3(7, 0.05, -2.8), Vector3(12, 0.05, 3),
 	]:
 		_make_flower(flower_position)
+	for bush_position in [
+		Vector3(-11.8, 0, 3.6), Vector3(-6.2, 0, -3.2),
+		Vector3(-1.0, 0, 2.3), Vector3(7.2, 0, 3.8), Vector3(12.2, 0, 2.5),
+	]:
+		_make_bush(bush_position)
+	for rock_position in [Vector3(-7.8, 0, -3.4), Vector3(0.6, 0, 2.5), Vector3(9.0, 0, -3.3)]:
+		_make_rock(rock_position, 0.42)
+	_make_windmill(Vector3(-9.0, 0, -2.35))
+	_make_waterfall(Vector3(-7.0, -1.65, 5.0), 1.5, 3.2)
+	_make_cloud(Vector3(-12.0, 8.0, -12.0), 1.8)
+	_make_cloud(Vector3(9.5, 9.5, -14.0), 2.1)
 
 
 func _build_goal() -> void:

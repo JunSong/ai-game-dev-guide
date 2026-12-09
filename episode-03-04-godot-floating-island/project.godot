@@ -22,7 +22,7 @@ window/stretch/mode="canvas_items"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
-environment/defaults/default_clear_color=Color(0.93, 0.91, 0.84, 1)
+environment/defaults/default_clear_color=Color(0.18, 0.48, 0.68, 1)
 
 [physics]
 

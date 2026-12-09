@@ -9,7 +9,7 @@
 - `episode_07.tscn`：第 07 期第一关，加入检查点和 JSON 进度保存。
 - `episode_07_level_02.tscn`：第 07 期第二关，用于验证真实场景切换。
 - `episode_08.tscn`：第 08 期完成后的第二座浮岛，包含独立路线与难度曲线。
-- `main.tscn`：当前累计版本，与第 08 期第二座浮岛一致。
+- `main.tscn`：当前累计版本，在第 08 期玩法基础上加入与视频统一的 3D 卡通美术。
 
 ## 第 03 期包含
 
@@ -72,6 +72,17 @@
 - 内置 Noto Sans SC 开源字体，保证浏览器端中文 HUD 正常显示
 - 自动测试覆盖导出预设、路径和最新累计场景
 
+## 视频美术一致性修正
+
+- 蓝色渐变天空、暖色阳光和压低曝光的电影色调，替换原来的偏白背景；
+- 绿色草皮、暖棕土层和向下收束的低多边形岩石浮岛；
+- 独立木板、桥柱和绳索组成的两座木桥；
+- 红帽、红围巾、蓝衣和背包组成的圆润卡通主角；
+- 带高光、腮红、表情和弹跳形变的紫色史莱姆；
+- 视频中的风车、瀑布、松树、灌木、花朵、云和碎石地标；
+- 更紧凑的等距镜头和半透明深色 HUD，减少界面对场景的遮挡；
+- `visual_parity_test.gd` 自动检查天空、亮度、色彩、浮岛层次、桥梁和角色轮廓。
+
 ## 运行
 
 使用 Godot 4.3 或更高版本打开 `project.godot`：
@@ -133,6 +144,7 @@ godot --headless --path . --script res://tests/episode_08_test.gd
 
 ```bash
 godot --headless --path . --script res://tests/episode_09_export_test.gd
+godot --headless --path . --script res://tests/visual_parity_test.gd
 godot --headless --path . --export-release "Web" build/web/index.html
 godot --headless --path . --export-release "Linux Desktop" build/desktop/ai-game-dev-guide-linux.x86_64
 ```
